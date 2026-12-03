@@ -1,0 +1,26 @@
+# Source mapping descriptor: netbox-device -> device (physical)
+# Maps a netbox-device source record to the device physical entity.
+# Applies to F5 hardware. Conforms to Source Mapping Descriptor v1.0.0
+# (docs/source-mapping-descriptor-v1.0.0.md). Authoring form: schema references
+# carry id only; the release binds the revision/version selector. programRef is a
+# resource name; by the authoring rule it equals the on-disk program filename.
+# programDigest values are the SHA-256 of the exact program bytes.
+$schema: "https://schemas.ocg.example/meta/source-mapping-descriptor"
+formatVersion: "0.1.0"
+id: device
+sourceSchema:
+  id: netbox-device
+engine:
+  language: ocg-dsl
+  languageVersion: "1.0.0"
+  executionProfile: ocg-custom-transformations
+programs:
+  condition:
+    programRef: condition.ocgdsl
+    programDigest: "sha-256:8dfd180ae31965b7a5f5af17aca335bc94d6924a62f0ecfd84a242c9d3e8e7ba"
+  transformations:
+    - targetSchema:
+        id: device
+      cardinality: one
+      programRef: transformation.json
+      programDigest: "sha-256:3c825d6365402c000dbb048cb9af8360db4590e1a3d44c02d6578af78a4bd245"

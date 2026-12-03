@@ -1,0 +1,18 @@
+{
+  "ocgDslVersion": "1.0.0",
+  "rules": [
+    { "target": "/iri", "cel": "'urn:ocg:device/' + source.device_type.slug + '/' + string(source.id)" },
+    { "target": "/artifactType", "value": "device" },
+    { "target": "/sourceSystem", "value": "netbox" },
+    { "target": "/name", "from": "$.name" },
+    { "target": "/sourceId", "cel": "string(source.id)" },
+    { "target": "/manufacturer", "from": "$.device_type.manufacturer.name" },
+    { "target": "/model", "from": "$.device_type.model" },
+    { "target": "/serial", "from": "$.serial" },
+    { "target": "/assetTag", "from": "$.asset_tag" },
+    { "target": "/site", "from": "$.site.slug" },
+    { "target": "/rack", "from": "$.rack.name" },
+    { "target": "/createdAtSource", "from": "$.created" },
+    { "target": "/lastUpdatedAtSource", "from": "$.last_updated" }
+  ]
+}

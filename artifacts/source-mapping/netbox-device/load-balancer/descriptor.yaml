@@ -1,0 +1,24 @@
+# Source mapping descriptor: netbox-device -> load-balancer (role)
+# Maps a netbox-device source record to the load-balancer role entity.
+# Applies when the NetBox device role is loadbalancer. Conforms to Source
+# Mapping Descriptor v1.0.0. Authoring form: schema references carry id only;
+# the release binds the selector. programRef == on-disk program filename.
+$schema: "https://schemas.ocg.example/meta/source-mapping-descriptor"
+formatVersion: "0.1.0"
+id: load-balancer
+sourceSchema:
+  id: netbox-device
+engine:
+  language: ocg-dsl
+  languageVersion: "1.0.0"
+  executionProfile: ocg-custom-transformations
+programs:
+  condition:
+    programRef: condition.ocgdsl
+    programDigest: "sha-256:d4f53521eff990f5be69aa2ad0f70021d476f657ddad2bfbb1372c8628b6492b"
+  transformations:
+    - targetSchema:
+        id: load-balancer
+      cardinality: one
+      programRef: transformation.json
+      programDigest: "sha-256:ffa8bccfc21d00bcdd4ec8c6786a1321dd303b53f2115ef5a0a717e56835ceef"

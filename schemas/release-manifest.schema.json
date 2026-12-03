@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ocg.example/meta/schema-release-manifest",
+  "title": "SchemaReleaseManifest",
+  "description": "Validates a Schema Release Manifest against the Schema Release Manifest Specification v0.1.0 (docs/schema-release-manifest-v0.1.0.md). The generator (Phase 4) serializes with JCS; this meta-schema validates structure. The manifest MUST NOT contain its own digest.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "formatVersion": { "type": "string", "const": "0.1.0" },
+    "schemaVersion": { "$ref": "#/$defs/semver" },
+    "previousRelease": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": { "$ref": "#/$defs/semver" },
+            "manifestDigest": { "$ref": "#/$defs/digest" }
+          },
+          "required": ["schemaVersion", "manifestDigest"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" }
+      },
+      "required": ["repository", "commit"],
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/artifactEntry" }
+    },
+    "schemaContextBindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "schemaRevision": { "type": "string", "minLength": 1 },
+          "contextRevisions": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "required": ["schemaRevision", "contextRevisions"],
+        "additionalProperties": false
+      }
+    },
+    "uriCatalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "uri": { "type": "string", "minLength": 1 },
+          "artifactRevision": { "type": "string", "minLength": 1 },
+          "resource": { "type": "string", "minLength": 1 }
+        },
+        "required": ["uri", "artifactRevision"],
+        "additionalProperties": false
+      }
+    },
+    "storageCatalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": { "const": "schema" },
+          "artifactType": { "$ref": "#/$defs/logicalType" },
+          "stores": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/storeId" }
+          }
+        },
+        "required": ["kind", "artifactType", "stores"],
+        "additionalProperties": false
+      }
+    },
+    "changes": { "$ref": "#/$defs/changes" },
+    "extensions": { "type": "object" }
+  },
+  "required": [
+    "$schema", "formatVersion", "schemaVersion", "previousRelease", "source",
+    "artifacts", "schemaContextBindings", "uriCatalog", "storageCatalog"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha-256:[0-9a-f]{64}$"
+    },
+    "logicalType": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "storeId": {
+      "type": "string",
+      "enum": [
+        "data-center-inventory",
+        "telemetry-store",
+        "insights-repository",
+        "recorded-actions-repository"
+      ]
+    },
+    "schemaClass": {
+      "type": "string",
+      "enum": ["entity-type", "edge-type", "source-record"]
+    },
+    "byteDescriptor": {
+      "type": "object",
+      "properties": {
+        "mediaType": { "type": "string", "minLength": 1 },
+        "digest": { "$ref": "#/$defs/digest" },
+        "size": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "bundlePath": {
+          "type": "string",
+          "pattern": "^[^/](.*[^/])?$",
+          "description": "Relative path with / separators; no leading slash, no empty or . / .. segments."
+        }
+      },
+      "required": ["mediaType", "digest", "size", "bundlePath"],
+      "additionalProperties": false
+    },
+    "resource": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "role": { "$ref": "#/$defs/logicalType" },
+        "mediaType": { "type": "string", "minLength": 1 },
+        "digest": { "$ref": "#/$defs/digest" },
+        "size": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "bundlePath": { "type": "string", "minLength": 1 }
+      },
+      "required": ["name", "role", "mediaType", "digest", "size", "bundlePath"],
+      "additionalProperties": false
+    },
+    "dependency": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["schema", "context", "source-mapping"] },
+        "artifactType": { "$ref": "#/$defs/logicalType" },
+        "artifactRevision": { "type": "string", "minLength": 1 }
+      },
+      "required": ["kind", "artifactType", "artifactRevision"],
+      "additionalProperties": false
+    },
+    "artifactEntry": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["schema", "context", "source-mapping"] },
+        "artifactType": { "$ref": "#/$defs/logicalType" },
+        "artifactRevision": { "type": "string", "minLength": 1 },
+        "createdUnderSchemaVersion": { "$ref": "#/$defs/semver" },
+        "schemaClass": { "$ref": "#/$defs/schemaClass" },
+        "targetSchemaVersion": { "$ref": "#/$defs/semver" },
+        "canonicalUri": { "type": "string", "minLength": 1 },
+        "payload": { "$ref": "#/$defs/byteDescriptor" },
+        "resources": { "type": "array", "items": { "$ref": "#/$defs/resource" } },
+        "dependencies": { "type": "array", "items": { "$ref": "#/$defs/dependency" } },
+        "extensions": { "type": "object" }
+      },
+      "required": [
+        "kind", "artifactType", "artifactRevision", "createdUnderSchemaVersion",
+        "canonicalUri", "payload", "resources", "dependencies"
+      ],
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "schema" } } },
+          "then": { "required": ["schemaClass"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "source-mapping" } } },
+          "then": { "required": ["targetSchemaVersion"] }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "impact": { "type": "string", "enum": ["breaking", "additive", "operational"] },
+    "changes": {
+      "type": "object",
+      "properties": {
+        "summary": { "type": "string" },
+        "compatibility": {
+          "type": "string",
+          "enum": ["initial", "breaking", "additive", "operational"]
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "operation": { "type": "string", "enum": ["add", "update", "remove"] },
+              "kind": { "type": "string", "enum": ["schema", "context", "source-mapping"] },
+              "artifactType": { "$ref": "#/$defs/logicalType" },
+              "beforeRevision": { "type": "string", "minLength": 1 },
+              "afterRevision": { "type": "string", "minLength": 1 },
+              "impact": { "$ref": "#/$defs/impact" }
+            },
+            "required": ["operation", "kind", "artifactType", "impact"],
+            "additionalProperties": false
+          }
+        },
+        "schemaContextBindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "operation": { "type": "string", "enum": ["add", "remove"] },
+              "schemaRevision": { "type": "string", "minLength": 1 },
+              "contextRevision": { "type": "string", "minLength": 1 },
+              "impact": { "$ref": "#/$defs/impact" }
+            },
+            "required": ["operation", "schemaRevision", "contextRevision", "impact"],
+            "additionalProperties": false
+          }
+        },
+        "uriCatalog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "operation": { "type": "string", "enum": ["add", "update", "remove"] },
+              "uri": { "type": "string", "minLength": 1 },
+              "beforeRevision": { "type": "string", "minLength": 1 },
+              "beforeResource": { "type": "string", "minLength": 1 },
+              "afterRevision": { "type": "string", "minLength": 1 },
+              "afterResource": { "type": "string", "minLength": 1 },
+              "impact": { "$ref": "#/$defs/impact" }
+            },
+            "required": ["operation", "uri", "impact"],
+            "additionalProperties": false
+          }
+        },
+        "storageCatalog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "operation": { "type": "string", "enum": ["add", "remove"] },
+              "kind": { "const": "schema" },
+              "artifactType": { "$ref": "#/$defs/logicalType" },
+              "store": { "$ref": "#/$defs/storeId" },
+              "impact": { "$ref": "#/$defs/impact" }
+            },
+            "required": ["operation", "kind", "artifactType", "store", "impact"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["compatibility", "artifacts", "schemaContextBindings", "uriCatalog", "storageCatalog"],
+      "additionalProperties": false
+    }
+  }
+}

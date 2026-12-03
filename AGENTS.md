@@ -8,6 +8,14 @@
 - Use MUST, MUST NOT, SHOULD, and MAY as defined by RFC 2119.
 - Use the same term for the same concept.
 - Define abbreviations on first use.
+- State what is true, not what was rejected. Do not document an absence (no X, not a Y,
+  instead of Z) unless a reader would otherwise expect the thing; a rejected alternative
+  belongs in a decision record, not in how-to or reference docs.
+- Do not reference the authoring process, prior drafts, or superseded decisions in
+  reader-facing docs. Write for a reader seeing the doc for the first time.
+- Organize docs by reader need ([Diátaxis](https://diataxis.fr)): how-to (task steps,
+  action only), reference (fields and facts), explanation (why). Keep the types separate
+  and link between them rather than mixing them in one page.
 
 ## Security
 

@@ -1,0 +1,11 @@
+{
+  "ocgDslVersion": "1.0.0",
+  "rules": [
+    { "target": "/artifactType", "value": "edge" },
+    { "target": "/edgeType", "value": "HOSTS" },
+    { "target": "/sourceSystem", "value": "netbox" },
+    { "target": "/sourceIri", "cel": "'urn:ocg:role/load-balancer/' + string(source.parent_device.id)" },
+    { "target": "/targetIri", "cel": "'urn:ocg:tenant/lb-guest/' + string(source.id)" },
+    { "target": "/validTime", "from": "$.last_updated" }
+  ]
+}

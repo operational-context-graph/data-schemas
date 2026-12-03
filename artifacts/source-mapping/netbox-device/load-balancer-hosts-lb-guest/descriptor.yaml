@@ -1,0 +1,26 @@
+# Source mapping descriptor: netbox-device -> edge (load-balancer HOSTS lb-guest)
+# A load-balancer role HOSTS a tenant guest. Applies to the F5-TENANT device
+# type; the tenant record carries the parent reference, so it establishes the
+# relationship from the parent's load-balancer role to this guest. Target is the
+# generic edge schema; edgeType HOSTS is set in the transformation. Conforms to
+# Source Mapping Descriptor v1.0.0. Authoring form: schema references carry id
+# only; the release binds the selector. programRef == on-disk program filename.
+$schema: "https://schemas.ocg.example/meta/source-mapping-descriptor"
+formatVersion: "0.1.0"
+id: load-balancer-hosts-lb-guest
+sourceSchema:
+  id: netbox-device
+engine:
+  language: ocg-dsl
+  languageVersion: "1.0.0"
+  executionProfile: ocg-custom-transformations
+programs:
+  condition:
+    programRef: condition.ocgdsl
+    programDigest: "sha-256:483a9102d4da387506605cc54b24599014858d25d9d50fb94afba47d5e9d0bb9"
+  transformations:
+    - targetSchema:
+        id: edge
+      cardinality: one
+      programRef: transformation.json
+      programDigest: "sha-256:f8d15312503cd242fcaca200266eeb759c78ec3597623144e7218399e11a5282"

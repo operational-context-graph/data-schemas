@@ -1,0 +1,73 @@
+# Canonical schema: device (entity, physical)
+# The physical racked unit: a powered, functional, rack-mounted piece of
+# hardware (Redfish Chassis equivalent). Carries physical facts: manufacturer,
+# model, serial, asset tag, and rack/site position. The logical role the device
+# fills (for example load-balancer) is a separate entity joined by an edge:
+# device HOSTS load-balancer. `device` is NOT a physical-asset catch-all; racks,
+# cables, and PDUs are their own types. Shaped from the OCG canonical model
+# (BaseModel + EntityModel).
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://schemas.ocg.example/schema/device"
+# x-schema-class is the artifact's schema class (entity-type, edge-type, or
+# source-record). It is an authored extension keyword; JSON
+# Schema validators ignore unknown keywords, so the document stays valid.
+x-schema-class: entity-type
+# x-store lists the OCG stores that accept records governed by this canonical
+# schema. Required on a canonical schema; forbidden on a source-record schema.
+x-store:
+  - data-center-inventory
+title: Device
+description: A canonical physical device entity in the Operational Context Graph.
+type: object
+properties:
+  iri:
+    type: string
+    description: Globally unique URN, urn:ocg:{category}/{slug}/{natural-key}.
+  artifactType:
+    type: string
+    const: device
+  sourceSystem:
+    type: string
+    description: Originating system, for example netbox.
+  name:
+    type: string
+    description: Human-readable display name from the source.
+  sourceId:
+    type: string
+    description: The source system's own id for this record.
+  manufacturer:
+    type: string
+    description: Hardware manufacturer, for example F5.
+  model:
+    type: string
+    description: Device type model, for example F5-R5900.
+  serial:
+    type: string
+    description: Hardware serial number.
+  assetTag:
+    type: string
+    description: Inventory asset tag, if assigned.
+  site:
+    type: string
+    description: Site the device is installed at.
+  rack:
+    type: string
+    description: Rack the device is mounted in.
+  createdAtSource:
+    type: string
+    format: date-time
+    description: RFC 3339 time the record was created in the source system.
+  lastUpdatedAtSource:
+    type: string
+    format: date-time
+    description: RFC 3339 time the record last changed in the source system.
+  extensions:
+    type: object
+    description: Source-specific payload.
+    additionalProperties: true
+required:
+  - iri
+  - artifactType
+  - sourceSystem
+  - sourceId
+additionalProperties: false

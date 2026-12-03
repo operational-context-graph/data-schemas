@@ -116,8 +116,10 @@ Thumbs.db
 .terraformrc
 terraform.rc
 
-# Generated
-gen/
+# Generated (repo-root output dirs; anchored so they do not match like-named
+# source packages such as tools/internal/release/)
+/gen/
+/release/
 
 # OpenSpec working artifacts (openspec/specs/ and openspec/config.yaml stay tracked)
 openspec/changes/
@@ -126,6 +128,10 @@ openspec/elicitation-*.md
 # claude
 .claude/settings.local.json
 .claude/plans/
+.claude/PLANS/
+.claude/MEMORY.md
+.claude/notes/
+.claude/sessions/
 docs/superpowers
 .superpowers/
 

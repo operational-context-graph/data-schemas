@@ -1,0 +1,7 @@
+name: clean
+flag: true
+off_flag: false
+values:
+  - 1
+  - 2
+ratio: 1.5

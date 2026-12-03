@@ -1,0 +1,6 @@
+{
+  "ocgDslVersion": "1.0.0",
+  "condition": {
+    "cel": "source.device_type.manufacturer.name == 'F5' && source.role.slug == 'loadbalancer'"
+  }
+}

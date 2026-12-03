@@ -1,0 +1,14 @@
+{
+  "ocgDslVersion": "1.0.0",
+  "rules": [
+    { "target": "/iri", "cel": "'urn:ocg:role/load-balancer/' + string(source.id)" },
+    { "target": "/artifactType", "value": "load-balancer" },
+    { "target": "/sourceSystem", "value": "netbox" },
+    { "target": "/name", "from": "$.name" },
+    { "target": "/sourceId", "cel": "string(source.id)" },
+    { "target": "/createdAtSource", "from": "$.created" },
+    { "target": "/lastUpdatedAtSource", "from": "$.last_updated" },
+    { "target": "/extensions/platform", "from": "$.platform.name" },
+    { "target": "/extensions/status", "from": "$.status.value" }
+  ]
+}

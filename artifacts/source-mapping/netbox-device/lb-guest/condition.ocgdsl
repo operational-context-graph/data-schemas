@@ -1,0 +1,6 @@
+{
+  "ocgDslVersion": "1.0.0",
+  "condition": {
+    "cel": "source.device_type.model == 'F5-TENANT'"
+  }
+}

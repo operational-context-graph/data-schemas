@@ -1,0 +1,6 @@
+{
+  "ocgDslVersion": "1.0.0",
+  "condition": {
+    "cel": "source.role.slug == 'loadbalancer'"
+  }
+}
