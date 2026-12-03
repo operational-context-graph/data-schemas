@@ -123,6 +123,7 @@ terraform.rc
 
 # Local design-deliberation notes; not part of the published repo.
 /docs/open-questions/
+/IMPLEMENTATION-PLAN.md
 
 # OpenSpec working artifacts (openspec/specs/ and openspec/config.yaml stay tracked)
 openspec/changes/
