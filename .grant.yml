@@ -54,5 +54,11 @@ ignore-packages:
   # zizmorcore/zizmor-action licensed under MIT
   - zizmorcore/zizmor-action
 
+  # golang/govulncheck-action licensed under BSD-3-Clause
+  - golang/govulncheck-action
+
+  # open-component-model/ocm-setup-action licensed under Apache-2.0
+  - open-component-model/ocm-setup-action
+
   # Exclude github.com/operational-context-graph/* and $/.github/workflows/shared/* due to being our own packages
   - github.com/operational-context-graph/*
