@@ -36,7 +36,10 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.work
-          cache-dependency-path: "**/go.sum"
+          # Disable module caching: this job builds and signs the release bundle,
+          # so a poisoned cache must not be able to feed the signed artifact
+          # (zizmor cache-poisoning).
+          cache: false
 
       - name: Resolve release version
         id: version
