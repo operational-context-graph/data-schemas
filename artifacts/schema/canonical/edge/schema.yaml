@@ -1,0 +1,53 @@
+# Canonical schema: edge
+# One generic edge schema for every canonical relationship. The relationship kind
+# is the edgeType enum, not the artifactType. Shaped from the OCG canonical model
+# EdgeModel. An edge relates two canonical entities by their IRIs.
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://schemas.ocg.example/schema/edge"
+x-schema-class: edge-type
+x-store:
+  - data-center-inventory
+title: Edge
+description: A canonical edge relating two entities by their IRIs.
+type: object
+properties:
+  artifactType:
+    type: string
+    const: edge
+  edgeType:
+    type: string
+    description: The relationship kind.
+    enum:
+      - CONTAINS
+      - CONNECTS_TO
+      - FEEDS
+      - TERMINATES_AT
+      - PEERS_WITH
+      - HOSTS
+      - MEMBER_OF
+      - SERVES
+      - DEPENDS_ON
+      - ASSIGNED
+  sourceSystem:
+    type: string
+    description: Originating system, for example netbox.
+  sourceIri:
+    type: string
+    description: IRI of the source-side entity.
+  targetIri:
+    type: string
+    description: IRI of the target-side entity.
+  validTime:
+    type: string
+    format: date-time
+    description: RFC 3339 source-time that drives the edge valid-from, if present.
+  extensions:
+    type: object
+    description: Additional relationship metadata.
+    additionalProperties: true
+required:
+  - artifactType
+  - edgeType
+  - sourceIri
+  - targetIri
+additionalProperties: false

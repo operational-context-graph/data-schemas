@@ -1,0 +1,22 @@
+# JSON-LD context: load-balancer
+# Maps canonical load-balancer properties to external vocabulary IRIs.
+# First-pass seed. The IRIs under the ocg namespace are placeholders; the
+# document is still a valid JSON-LD context. JSON-LD authoring is otherwise
+# deferred, so only a few properties are bound here.
+#
+# x-describes names the canonical schema this context annotates, by its $id. The
+# tooling derives the context's artifactType from that schema and verifies the
+# schema exists. It is an extension key alongside @context; JSON-LD ignores it.
+x-describes: "https://schemas.ocg.example/schema/load-balancer"
+"@context":
+  schema: "https://schema.org/"
+  ocg: "https://schemas.ocg.example/vocab/"
+  name: "schema:name"
+  sourceSystem: "ocg:sourceSystem"
+  sourceId: "ocg:sourceId"
+  createdAtSource:
+    "@id": "ocg:createdAtSource"
+    "@type": "schema:DateTime"
+  lastUpdatedAtSource:
+    "@id": "ocg:lastUpdatedAtSource"
+    "@type": "schema:DateTime"

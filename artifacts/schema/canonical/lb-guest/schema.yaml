@@ -1,0 +1,47 @@
+# Canonical schema: lb-guest (entity)
+# A logical load-balancer guest partition in the Operational Context Graph.
+# Shaped from the OCG canonical model (BaseModel + EntityModel); lb-guest is an
+# artifactType discriminator on the entity base model, produced from the
+# F5-TENANT NetBox device type. First-pass seed.
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://schemas.ocg.example/schema/lb-guest"
+x-schema-class: entity-type
+x-store:
+  - data-center-inventory
+title: LbGuest
+description: A canonical load-balancer guest entity in the Operational Context Graph.
+type: object
+properties:
+  iri:
+    type: string
+    description: Globally unique URN, urn:ocg:{category}/{slug}/{natural-key}.
+  artifactType:
+    type: string
+    const: lb-guest
+  sourceSystem:
+    type: string
+    description: Originating system, for example netbox.
+  name:
+    type: string
+    description: Human-readable display name from the source.
+  sourceId:
+    type: string
+    description: The source system's own id for this record.
+  createdAtSource:
+    type: string
+    format: date-time
+    description: RFC 3339 time the record was created in the source system.
+  lastUpdatedAtSource:
+    type: string
+    format: date-time
+    description: RFC 3339 time the record last changed in the source system.
+  extensions:
+    type: object
+    description: Source-specific payload (model, platform, parent device, ...).
+    additionalProperties: true
+required:
+  - iri
+  - artifactType
+  - sourceSystem
+  - sourceId
+additionalProperties: false

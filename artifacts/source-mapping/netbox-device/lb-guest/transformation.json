@@ -1,0 +1,16 @@
+{
+  "ocgDslVersion": "1.0.0",
+  "rules": [
+    { "target": "/iri", "cel": "'urn:ocg:tenant/lb-guest/' + string(source.id)" },
+    { "target": "/artifactType", "value": "lb-guest" },
+    { "target": "/sourceSystem", "value": "netbox" },
+    { "target": "/name", "from": "$.name" },
+    { "target": "/sourceId", "cel": "string(source.id)" },
+    { "target": "/createdAtSource", "from": "$.created" },
+    { "target": "/lastUpdatedAtSource", "from": "$.last_updated" },
+    { "target": "/extensions/model", "from": "$.device_type.model" },
+    { "target": "/extensions/site", "from": "$.site.slug" },
+    { "target": "/extensions/parentName", "from": "$.parent_device.name" },
+    { "target": "/extensions/parentNetboxId", "cel": "string(source.parent_device.id)" }
+  ]
+}

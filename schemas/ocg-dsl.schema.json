@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ocg.example/meta/ocg-dsl/1.0.0",
+  "title": "OcgDslProgram",
+  "description": "Structural schema for an ocg-dsl program (transformation or condition). The allowed CEL functions and transform built-ins are defined by backlog #366 and are not constrained here.",
+  "type": "object",
+  "properties": {
+    "ocgDslVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    }
+  },
+  "required": ["ocgDslVersion"],
+  "oneOf": [
+    {
+      "title": "TransformationProgram",
+      "type": "object",
+      "properties": {
+        "ocgDslVersion": true,
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/rule" }
+        }
+      },
+      "required": ["rules"],
+      "additionalProperties": false
+    },
+    {
+      "title": "ConditionProgram",
+      "type": "object",
+      "properties": {
+        "ocgDslVersion": true,
+        "condition": { "$ref": "#/$defs/expression" }
+      },
+      "required": ["condition"],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "description": "One mapping rule: a target JSON Pointer and exactly one source form.",
+      "properties": {
+        "target": {
+          "type": "string",
+          "pattern": "^(/(([^/~]|~0|~1)*))+$",
+          "description": "RFC 6901 JSON Pointer into the target record."
+        },
+        "value": {
+          "description": "A literal value assigned to the target."
+        },
+        "from": {
+          "type": "string",
+          "description": "RFC 9535 JSONPath into the source record."
+        },
+        "cel": {
+          "type": "string",
+          "description": "CEL expression evaluated against the source record."
+        }
+      },
+      "required": ["target"],
+      "oneOf": [
+        { "required": ["value"] },
+        { "required": ["from"] },
+        { "required": ["cel"] }
+      ],
+      "additionalProperties": false
+    },
+    "expression": {
+      "type": "object",
+      "description": "A single-expression program yielding one value (boolean for a condition).",
+      "properties": {
+        "value": {},
+        "from": { "type": "string" },
+        "cel": { "type": "string" }
+      },
+      "oneOf": [
+        { "required": ["value"] },
+        { "required": ["from"] },
+        { "required": ["cel"] }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

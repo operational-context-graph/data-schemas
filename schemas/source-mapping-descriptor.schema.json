@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ocg.example/meta/source-mapping-descriptor",
+  "title": "SourceMappingDescriptor",
+  "description": "Validates a source mapping descriptor against the Source Mapping Descriptor Specification v0.1.0 defined by the Schema Registry. Authoring form: schema references may carry id only; the release binds the revision/version selector.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Absolute immutable URI of the descriptor format schema."
+    },
+    "formatVersion": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Source mapping logical artifact type; equals the manifest entry's artifactType."
+    },
+    "sourceSchema": {
+      "$ref": "#/$defs/schemaRef"
+    },
+    "engine": {
+      "type": "object",
+      "properties": {
+        "language": { "type": "string", "minLength": 1 },
+        "languageVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "executionProfile": { "type": "string", "minLength": 1 }
+      },
+      "required": ["language", "languageVersion", "executionProfile"],
+      "additionalProperties": false
+    },
+    "programs": {
+      "type": "object",
+      "properties": {
+        "condition": { "$ref": "#/$defs/conditionProgram" },
+        "transformations": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/transformationProgram" }
+        }
+      },
+      "required": ["transformations"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["$schema", "formatVersion", "id", "sourceSchema", "engine", "programs"],
+  "additionalProperties": false,
+  "$defs": {
+    "schemaRef": {
+      "type": "object",
+      "description": "A schema reference: id plus at most one selector (revision XOR version). Authoring form carries id only; the release binds a selector.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "revision": {
+          "type": "string",
+          "description": "Exact artifact revision selector."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "Schema-release selector resolved to an exact revision."
+        }
+      },
+      "required": ["id"],
+      "not": {
+        "required": ["revision", "version"]
+      },
+      "additionalProperties": false
+    },
+    "conditionProgram": {
+      "type": "object",
+      "description": "Condition program binding: programRef + programDigest only.",
+      "properties": {
+        "programRef": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Manifest-local resource name of the program."
+        },
+        "programDigest": {
+          "type": "string",
+          "pattern": "^sha-256:[0-9a-f]{64}$"
+        }
+      },
+      "required": ["programRef", "programDigest"],
+      "additionalProperties": false
+    },
+    "transformationProgram": {
+      "type": "object",
+      "description": "Transformation program binding: adds targetSchema and cardinality.",
+      "properties": {
+        "programRef": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Manifest-local resource name of the program."
+        },
+        "programDigest": {
+          "type": "string",
+          "pattern": "^sha-256:[0-9a-f]{64}$"
+        },
+        "targetSchema": { "$ref": "#/$defs/schemaRef" },
+        "cardinality": {
+          "type": "string",
+          "enum": ["one", "many"]
+        }
+      },
+      "required": ["programRef", "programDigest", "targetSchema", "cardinality"],
+      "additionalProperties": false
+    }
+  }
+}

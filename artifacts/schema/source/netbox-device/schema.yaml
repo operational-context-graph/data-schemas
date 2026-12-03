@@ -1,0 +1,108 @@
+# Source-record schema: netbox-device
+# Describes the shape of one NetBox DCIM device record as returned by the
+# NetBox REST API (/api/dcim/devices/). A source-record schema validates the
+# incoming payload a source mapping reads from. It is not a canonical type.
+# First-pass seed, shaped from the fields the NetBox demo mapping consumes.
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://schemas.ocg.example/schema/netbox-device"
+x-schema-class: source-record
+title: NetboxDevice
+description: A NetBox DCIM device record consumed by the source mapping.
+type: object
+properties:
+  id:
+    type: integer
+    description: The NetBox-assigned numeric id of the device.
+  name:
+    type: string
+    description: Human-readable device name.
+  serial:
+    type: string
+    description: Device serial number. May be empty for virtual device types.
+  asset_tag:
+    type: string
+    description: Inventory asset tag, if assigned.
+  status:
+    type: object
+    description: NetBox status field, carried as a value/label pair.
+    properties:
+      value:
+        type: string
+        description: Machine value, for example active.
+      label:
+        type: string
+        description: Display label, for example Active.
+    additionalProperties: true
+  device_type:
+    type: object
+    description: The device type the device belongs to.
+    properties:
+      model:
+        type: string
+        description: Model identifier, for example F5-R5900.
+      slug:
+        type: string
+        description: URL-safe device-type identifier, for example f5-r5900.
+      manufacturer:
+        type: object
+        description: The hardware manufacturer.
+        properties:
+          name:
+            type: string
+            description: Manufacturer name, for example F5.
+          slug:
+            type: string
+            description: URL-safe manufacturer identifier.
+        additionalProperties: true
+    additionalProperties: true
+  role:
+    type: object
+    description: The NetBox device role, for example Loadbalancer.
+    properties:
+      slug:
+        type: string
+        description: URL-safe role identifier, for example loadbalancer.
+      name:
+        type: string
+        description: Display name, for example Loadbalancer.
+    additionalProperties: true
+  site:
+    type: object
+    description: The site the device is installed at.
+    properties:
+      slug:
+        type: string
+        description: URL-safe site identifier.
+    additionalProperties: true
+  rack:
+    type: object
+    description: The rack the device is mounted in.
+    properties:
+      name:
+        type: string
+        description: Rack name.
+    additionalProperties: true
+  parent_device:
+    type: object
+    description: The parent device, for a child or tenant device.
+    properties:
+      id:
+        type: integer
+        description: The parent device's NetBox id.
+      name:
+        type: string
+        description: The parent device's name.
+    additionalProperties: true
+  created:
+    type: string
+    format: date-time
+    description: RFC 3339 time the record was created in NetBox.
+  last_updated:
+    type: string
+    format: date-time
+    description: RFC 3339 time the record last changed in NetBox.
+required:
+  - id
+  - name
+  - device_type
+additionalProperties: true
