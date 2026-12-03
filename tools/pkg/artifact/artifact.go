@@ -54,11 +54,9 @@ const StoreKey = "x-store"
 // identity change: re-stamp every $id and bump versions.
 const IDBase = "https://schemas.ocg.example/"
 
-// validClasses is the set of allowed x-schema-class values. Our set is
-// entity-type, edge-type, source-record. identifier-type is deferred (not used
-// yet); telemetry-type was dropped 2026-12-01 (telemetry is not modeled as a
-// schema class). This stays within Martin's schema-artifacts set, which also
-// accepts identifier-type.
+// validClasses is the set of allowed x-schema-class values: entity-type,
+// edge-type, source-record. These are a subset of the schema-artifacts package's
+// accepted classes, so they validate there without change.
 var validClasses = map[string]bool{
 	"entity-type":   true,
 	"edge-type":     true,

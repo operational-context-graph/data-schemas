@@ -19,7 +19,7 @@ example artifact set), but everything in it must be real and correct:
   real signed OCM bundle pushed to GHCR. No fake steps, no "we'll make it work later"
   placeholders in the pipeline itself.
 - The only deliberate stand-ins are: (1) our own Go validation/manifest code in place
-  of Martin's `schema-artifacts` package until it lands on `main` — but it must do the
+  of the `schema-artifacts` package until it lands on `main` — but it must do the
   real checks, behind interfaces so the package swaps in cleanly; (2) the example set
   is small; (3) placeholder IRIs in the JSON-LD context are allowed, but the context
   must still be a valid JSON-LD document.
@@ -44,10 +44,9 @@ If a step cannot be done properly in the first pass, note it as an explicit open
 - Per-artifact `artifact.yaml` carries identity (`kind`, `artifactType`) and, for a
   schema, `schemaClass`. A source mapping uses its `descriptor.yaml` as metadata.
 - Tooling reads identity and class from the metadata files, NOT from folder names.
-- Schema classes: `entity-type`, `edge-type`, `source-record`. `identifier-type` deferred.
-  (`telemetry-type` was dropped 2026-12-01.)
-  `identifier-type` deferred. (Diverges from the SDD's four — reconcile with Martin.)
-- Martin's `schema-artifacts` Go package (manifest parse/canonicalize/validate/diff,
+- Schema classes: `entity-type`, `edge-type`, `source-record`. (`telemetry-type` was
+  dropped 2026-12-01.)
+- the `schema-artifacts` Go package (manifest parse/canonicalize/validate/diff,
   digest verify) is NOT on `main` yet. First pass STUBS its role with our own minimal
   Go; swap the package in later. Do not block on it.
 - Seed source: `ocg-demo-python` branch `canonical-schema` — pydantic `models.py`
@@ -226,7 +225,7 @@ func validateArtifact(dir):
 Expose as CLI subcommands: `convert`, `validate` (and later `manifest`, `bundle`).
 Run everything via one entrypoint so local authoring and CI call the same binary.
 
-### Note on Martin's package (swap-in point)
+### Note on the schema-artifacts package (swap-in point)
 
 Where this pseudocode says "validate JSON Schema / context / descriptor / digest",
 that is exactly what `schema-artifacts` provides (`artifact.ValidatePayloadFormat`,
@@ -257,10 +256,10 @@ Pin all action SHAs (match existing workflows' style). REUSE is repo-wide via RE
 > `release/release-input.json` with provider-owned fields only (artifacts + payload
 > digests + resources + dependencies + source + schemaVersion). Registry-owned fields
 > (artifactRevision/canonicalUri/createdUnderSchemaVersion) are NOT emitted — the registry
-> mints them, confirmed by Martin's schema-artifacts package (PR #182). The v1.0.0
-> meta-schemas (`schemas/*.schema.json`) match Martin's specs. See
+> mints them, confirmed by the schema-artifacts package (PR #182). The v1.0.0
+> meta-schemas (`schemas/*.schema.json`) match the Schema Registry specs. See
 > `.claude/PLANS/phase-4-release-input.md` and `docs/releasing.md`. Deferred: JCS manifest
-> generation, change-diff, storageCatalog/uriCatalog/bindings, and the swap to Martin's
+> generation, change-diff, storageCatalog/uriCatalog/bindings, and the swap to the schema-artifacts package
 > package when it lands on main.
 
 ```text
@@ -280,7 +279,7 @@ func buildManifest(version, artifactsDir, prevManifest?) manifest:
 ```
 
 First pass may hand-fill storageCatalog / schemaContextBindings (Q19 defers placement).
-Swap to Martin's `manifest.*` + `manifest.Diff` when available.
+Swap to the `manifest.*` + `manifest.Diff` when available.
 
 ## Phase 5 — OCM bundle -> GHCR (#232 DoD)
 
@@ -307,9 +306,9 @@ The importer pulls from GHCR — out of scope.
 - Q10 revision token form (digest vs ULID) — #420.
 - Q19 storageCatalog / schemaContextBindings placement — #420.
 - Schema-class divergence RESOLVED 2026-12-01 (telemetry-type dropped; set is
-  entity/edge/source-record, identifier-type deferred) — see docs/open-questions/oq-schema-classes.md
+  entity/edge/source-record) — see docs/open-questions/oq-schema-classes.md
 - How to consume `schema-artifacts` externally (it is a package inside the
-  schema-registry service module, not a standalone module) — ask Martin at PR time.
+  schema-registry service module, not a standalone module) — ask the Schema Registry team at PR time.
 - GHCR label/naming for the published bundle — confirm with the team.
 
 ## First actions in the new session
@@ -321,4 +320,4 @@ The importer pulls from GHCR — out of scope.
 Historical (Phase-1-era) first actions:
 1. `cd ~/IdeaProjects/data-schemas`; `git status`; confirm the Phase-1 partial state.
 2. Finish Phase 1 seed artifacts (artifact.yaml files, source schema, context, mapping).
-3. Then Phase 2 Go tooling. Keep Martin's-package calls behind interfaces.
+3. Then Phase 2 Go tooling. Keep schema-artifacts-package calls behind interfaces.

@@ -20,8 +20,9 @@ Field-level facts, for looking up.
 | --- | --- |
 | [`formats/`](formats/) | The structure and required fields of each artifact kind. |
 | [`allowed-yaml.md`](allowed-yaml.md) | The YAML subset the converter accepts. |
-| [`schema-release-manifest-v0.1.0.md`](schema-release-manifest-v0.1.0.md) | The Schema Release Manifest format (authoritative). |
-| [`source-mapping-descriptor-v0.1.0.md`](source-mapping-descriptor-v0.1.0.md) | The Source Mapping Descriptor format (authoritative). |
+
+The Schema Registry defines the authoritative Schema Release Manifest and Source Mapping
+Descriptor formats (the `schema-artifacts` package and its JSON Schemas).
 
 ## Explanation
 
@@ -29,6 +30,5 @@ Background, for understanding why.
 
 | Document | Explains |
 | --- | --- |
-| [`architecture.md`](architecture.md) | The end-to-end flow, the revision model, and the release chain. |
+| [`architecture.md`](architecture.md) | The end-to-end flow, the code flow (where each check runs), the revision model, and the release chain. |
 | [`model-decisions.md`](model-decisions.md) | The modeling decisions behind the canonical artifacts. |
-| [`open-questions/`](open-questions/) | Unresolved design questions, one `oq-<topic>.md` per topic. |

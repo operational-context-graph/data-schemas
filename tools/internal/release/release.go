@@ -5,7 +5,7 @@
 // This is the PROVIDER's output. It carries only values derivable from the
 // repository. The Schema Registry mints the registry-owned fields at import
 // (opaque artifactRevision, canonicalUri, createdUnderSchemaVersion). We do not
-// invent those. The release input lets the importer, and Martin's
+// invent those. The release input lets the importer, and the schema-artifacts package's
 // schema-artifacts package, validate payloads and digests before publication.
 package release
 

@@ -160,11 +160,11 @@ func TestDiscoverSchema_RejectsInvalidStore(t *testing.T) {
 }
 
 func TestValidClass_SetIsEntityEdgeSourceRecord(t *testing.T) {
-	// The maintained schema-class set. telemetry-type was dropped (2026-12-01);
-	// identifier-type is deferred (not used yet). Both MUST be rejected.
+	// The maintained schema-class set is exactly these three.
 	for _, c := range []string{"entity-type", "edge-type", "source-record"} {
 		assert.True(t, ValidClass(c), "%q must be a valid class", c)
 	}
+	// Classes not in the set MUST be rejected.
 	for _, c := range []string{"telemetry-type", "identifier-type", "not-a-class", ""} {
 		assert.False(t, ValidClass(c), "%q must NOT be a valid class", c)
 	}

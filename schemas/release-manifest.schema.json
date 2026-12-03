@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.ocg.example/meta/schema-release-manifest",
   "title": "SchemaReleaseManifest",
-  "description": "Validates a Schema Release Manifest against the Schema Release Manifest Specification v0.1.0 (docs/schema-release-manifest-v0.1.0.md). The generator (Phase 4) serializes with JCS; this meta-schema validates structure. The manifest MUST NOT contain its own digest.",
+  "description": "Validates a Schema Release Manifest against the Schema Release Manifest Specification v0.1.0 defined by the Schema Registry. The generator serializes with JCS; this meta-schema validates structure. The manifest MUST NOT contain its own digest.",
   "type": "object",
   "properties": {
     "$schema": { "type": "string", "minLength": 1 },

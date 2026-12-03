@@ -47,7 +47,7 @@ class and is the one identity field that is not derivable from anything else.
 keywords, so the document stays valid. The `x-` prefix marks it an extension.
 
 `schemaClass` sits at the base-model level. The specific type is the `artifactType`
-value, not the class. `identifier-type` is deferred and not used yet.
+value, not the class.
 
 ## x-store
 

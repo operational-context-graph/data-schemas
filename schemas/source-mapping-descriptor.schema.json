@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.ocg.example/meta/source-mapping-descriptor",
   "title": "SourceMappingDescriptor",
-  "description": "Validates a source mapping descriptor against the Source Mapping Descriptor Specification v0.1.0 (docs/source-mapping-descriptor-v0.1.0.md). Authoring form: schema references may carry id only; the release binds the revision/version selector.",
+  "description": "Validates a source mapping descriptor against the Source Mapping Descriptor Specification v0.1.0 defined by the Schema Registry. Authoring form: schema references may carry id only; the release binds the revision/version selector.",
   "type": "object",
   "properties": {
     "$schema": {

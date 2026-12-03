@@ -1,6 +1,6 @@
 // Package validate checks each artifact against its format rules.
 //
-// The three validator interfaces are the seam for Martin Zuber's
+// The three validator interfaces are the seam for the Schema Registry's
 // schema-artifacts Go package:
 //
 //   - SchemaValidator    -> artifact.ValidatePayloadFormat (JSON Schema): adopted.

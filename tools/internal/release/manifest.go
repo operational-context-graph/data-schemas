@@ -10,13 +10,12 @@ import (
 )
 
 // Manifest is the full v0.1.0 Schema Release Manifest the publisher assembles
-// and embeds (JCS-serialized) in the OCM CTF bundle. It conforms to
-// docs/schema-release-manifest-v0.1.0.md.
+// and embeds (JCS-serialized) in the OCM CTF bundle. It conforms to the Schema
+// Release Manifest Specification v0.1.0 defined by the Schema Registry.
 //
-// The authoring environment is the publisher: we fill every field, including
-// the registry-representable artifactRevision, which we set to the content
-// digest hex (deterministic and stateless). The manifest is a build artifact,
-// never committed.
+// The authoring environment is the publisher: it fills every field, including
+// artifactRevision, which is an opaque ULID carried by the revision ledger. The
+// manifest is a build artifact, never committed.
 type Manifest struct {
 	Schema                string              `json:"$schema"`
 	FormatVersion         string              `json:"formatVersion"`
@@ -99,7 +98,7 @@ type ManifestOptions struct {
 
 // BuildManifest assembles the full manifest from the release input. It is a
 // first release: previousRelease is null and changes.compatibility is initial.
-// Non-initial diffing is deferred (needs the prior manifest + Martin's Diff).
+// Non-initial diffing is deferred (needs the prior manifest + the manifest Diff).
 //
 // Each artifact's revision is an opaque ULID carried by opts.Ledger: minted on
 // first appearance or on a content change, reused while the content is

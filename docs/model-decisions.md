@@ -9,8 +9,7 @@ Schema Registry classification catalog when they land.
 ## Schema classes
 
 An artifact's `schemaClass` sits at the base-model level of the canonical model. The three
-maintained classes are `entity-type`, `edge-type`, and `source-record`. `identifier-type`
-is deferred pending evaluation.
+maintained classes are `entity-type`, `edge-type`, and `source-record`.
 
 The specific types within a class are `artifactType` values, not classes. For example
 `device` and `load-balancer` are `artifactType` values of class `entity-type`.

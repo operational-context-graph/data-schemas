@@ -96,19 +96,15 @@ flowchart LR
     SC --> E["entity-type"]
     SC --> G["edge-type"]
     SC --> S["source-record"]
-    SC -.deferred.-> ID["identifier-type"]
 
     E --> ET["artifactType values:<br/>device, load-balancer, lb-guest, ..."]
     G --> GT["artifactType is always edge;<br/>edgeType enum: HOSTS, DEPENDS_ON, CONTAINS, ..."]
-
-    classDef deferred fill:#f1f3f4,stroke:#9aa0a6,stroke-dasharray: 4 3;
-    class ID deferred;
 ```
 
 Schema classes sit at the base-model level. The specific types under each class (for
 example `load-balancer`) are `artifactType` values, not classes. An edge is
 different: its `artifactType` is always `edge`, and the relationship kind is the
-`edgeType` enum value. `identifier-type` is deferred pending evaluation.
+`edgeType` enum value.
 
 ## Revisions and the release chain
 
@@ -181,6 +177,112 @@ and never committed. Given the same artifacts, commit, and ledger, the builder p
 same manifest bytes. The runtime Schema Registry owns what happens after import (activation,
 the `changes` diff, lineage validation); the authoring environment's responsibility ends at
 the signed bundle on GHCR.
+
+## Code flow — where each check runs
+
+The tool is one Go binary with five subcommands. Validation is split by stage and by
+owner: the authoring tool (`data-schemas`) converts and orchestrates; the `schema-artifacts`
+package (imported from the Schema Registry as `pkg/` packages) owns the format and
+descriptor validation. The split follows the authoring-vs-release boundary: a schema or
+context payload validates at authoring time, but a source-mapping descriptor validates only
+at release time, after the ledger has bound a revision selector to every schema reference.
+
+### Who owns what
+
+```mermaid
+flowchart TB
+    subgraph LOCAL["data-schemas authoring tool (tools/)"]
+        direction TB
+        subgraph PKG["pkg/ (reusable, importable)"]
+            CONV["convert · YAML to JSON"]
+            YF["yamlfeatures · allowed-YAML gate"]
+            DIG["digest · sha-256"]
+            ARTP["artifact · identity discovery"]
+            VAL["validate · orchestration + adapters"]
+        end
+        subgraph INT["internal/ (publisher-private)"]
+            REL["release · manifest + ledger"]
+            BUN["bundle · CTF assembly"]
+            GEN["generate · JSON to gen/"]
+        end
+    end
+
+    subgraph EXT["schema-artifacts (imported pkg/, read-only)"]
+        direction TB
+        SA_ART["artifact.ValidatePayloadFormat<br/>JSON Schema + JSON-LD"]
+        SA_SM["sourcemapping.Validate<br/>descriptor (release form)"]
+        SA_OFF["offline · deny-by-default loaders"]
+    end
+
+    VAL --> SA_ART
+    REL --> SA_SM
+    SA_ART --> SA_OFF
+
+    classDef local fill:#e8f0fe,stroke:#4285f4;
+    classDef ext fill:#e6f4ea,stroke:#188038;
+    class PKG,INT,CONV,YF,DIG,ARTP,VAL,REL,BUN,GEN local;
+    class EXT,SA_ART,SA_SM,SA_OFF ext;
+```
+
+### The two validation stages
+
+```mermaid
+flowchart TD
+    A["author edits YAML"]
+
+    subgraph AUTH["Authoring / PR time — validate subcommand (CI gate)"]
+        direction TB
+        V0["convert YAML to JSON (convert + yamlfeatures)"]
+        V1{"artifact kind?"}
+        VS["schema / context:<br/>schema-artifacts artifact.ValidatePayloadFormat"]
+        VD["source-mapping descriptor:<br/>authoring-tool Go (meta-schema + ocg-dsl + programDigest)"]
+        V0 --> V1
+        V1 -- schema/context --> VS
+        V1 -- source-mapping --> VD
+    end
+
+    subgraph RELEASE["Release time — bundle subcommand"]
+        direction TB
+        R0["release.Build: discover + convert + digests"]
+        R1["BuildManifest: mint/reuse ULID via ledger,<br/>set previousRelease, canonicalUri"]
+        R2["ValidateDescriptors: bind ledger revision onto<br/>each schema ref, then schema-artifacts sourcemapping.Validate"]
+        R3["JCS manifest + release-content tree + constructor"]
+        R4["record release in ledger (commit revisions.json)"]
+        R0 --> R1 --> R2 --> R3 --> R4
+    end
+
+    OCM["ocm add / sign / publish to GHCR"]
+
+    A --> AUTH
+    AUTH --> RELEASE
+    R4 --> OCM
+
+    classDef local fill:#e8f0fe,stroke:#4285f4;
+    classDef ext fill:#e6f4ea,stroke:#188038;
+    classDef out fill:#f1f3f4,stroke:#9aa0a6,stroke-dasharray: 4 3;
+    class V0,VD,R0,R1,R2,R3,R4 local;
+    class VS ext;
+    class OCM out;
+```
+
+The map, in words:
+
+| Step | Runs when | Owner | Code |
+| --- | --- | --- | --- |
+| YAML to JSON + allowed-YAML gate | authoring + release | data-schemas | `pkg/convert`, `pkg/yamlfeatures` |
+| Schema / context payload format | authoring (PR gate) | schema-artifacts | `artifact.ValidatePayloadFormat` via `pkg/validate` adapter |
+| Descriptor structure + programs | authoring (PR gate) | data-schemas | `pkg/validate` (meta-schema + ocg-dsl + `programDigest`) |
+| Identity discovery (kind/type/class) | authoring + release | data-schemas | `pkg/artifact` |
+| Manifest + ULID revisions + chain | release | data-schemas | `internal/release` (+ ledger) |
+| Descriptor validation, release form | release | schema-artifacts | `internal/release.ValidateDescriptors` → `sourcemapping.Validate` |
+| CTF bundle assembly | release | data-schemas | `internal/bundle` |
+| Component build / sign / push | release | `ocm` CLI | `Makefile` / CI, out of this binary |
+
+Why the descriptor is validated twice, differently: at authoring time the authoring tool's
+own Go checks the authored form (schema references carry `id` only), because an author
+cannot know a release revision yet. At release time the ledger binds an exact revision to
+every reference, which is the form `sourcemapping.Validate` requires, so it runs then
+against the released form.
 
 ## Source mapping structure
 

@@ -37,8 +37,8 @@ An entity mapping targets its canonical schema. An edge mapping targets the gene
 
 ## descriptor.yaml
 
-The descriptor conforms to the Source Mapping Descriptor Specification v0.1.0
-([`../source-mapping-descriptor-v0.1.0.md`](../source-mapping-descriptor-v0.1.0.md)).
+The descriptor conforms to the Source Mapping Descriptor Specification v0.1.0, defined by
+the Schema Registry.
 
 | Field | Required | Purpose |
 | --- | --- | --- |

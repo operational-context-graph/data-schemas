@@ -10,7 +10,7 @@ import (
 	"github.com/operational-context-graph/data-schemas/tools/pkg/artifact"
 )
 
-// SchemaArtifactSchemaValidator implements SchemaValidator with Martin Zuber's
+// SchemaArtifactSchemaValidator implements SchemaValidator with the Schema Registry's
 // schema-artifacts package. It keeps this repo's identity checks ($id base and
 // x-schema-class, which that package does not know about) and delegates the
 // JSON Schema (Draft 2020-12) format check to artifact.ValidatePayloadFormat.

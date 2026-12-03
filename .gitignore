@@ -121,6 +121,9 @@ terraform.rc
 /gen/
 /release/
 
+# Local design-deliberation notes; not part of the published repo.
+/docs/open-questions/
+
 # OpenSpec working artifacts (openspec/specs/ and openspec/config.yaml stay tracked)
 openspec/changes/
 openspec/elicitation-*.md

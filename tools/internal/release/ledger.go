@@ -34,7 +34,7 @@ type LedgerEntry struct {
 // release manifest; it holds only the minimal revision bookkeeping the builder
 // needs, so committing it does not commit the manifest.
 //
-// Martin Zuber (registry owner) requires the artifact revision to be an opaque,
+// The Schema Registry owner requires the artifact revision to be an opaque,
 // time-orderable label minted only when an artifact changes — distinct from the
 // content digest. A stateless publisher cannot satisfy "same revision while
 // unchanged" without prior state, so the ledger holds it.
@@ -171,7 +171,7 @@ func (l *Ledger) RecordRelease(schemaVersion, manifestDigest string) {
 }
 
 // monotonic entropy makes ULIDs minted within the same millisecond strictly
-// increasing, preserving creation order (Martin's time-orderable requirement).
+// increasing, preserving creation order (the time-orderable requirement).
 // Guarded because ulid.MonotonicEntropy is not safe for concurrent use.
 var (
 	ulidMu      sync.Mutex
@@ -179,7 +179,7 @@ var (
 )
 
 // newULID mints a time-ordered ULID. ULIDs are opaque and chronologically
-// sortable, which is index-friendly downstream (Martin's rationale). Same-
+// sortable, which is index-friendly downstream (the Schema Registry rationale). Same-
 // millisecond ULIDs are strictly increasing via the monotonic entropy source.
 func newULID() string {
 	ulidMu.Lock()

@@ -2,9 +2,8 @@
 
 Task-oriented steps for producing a schema release. For *why* the pieces work this way
 (revisions, the ledger, the release chain, the provider/registry boundary), see
-[architecture.md](architecture.md). For field-level formats, see the
-[manifest](schema-release-manifest-v0.1.0.md) and
-[descriptor](source-mapping-descriptor-v0.1.0.md) references.
+[architecture.md](architecture.md). The Schema Registry defines the authoritative manifest
+and descriptor formats.
 
 ## Build the provider release input
 

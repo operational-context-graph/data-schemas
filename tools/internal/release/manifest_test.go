@@ -72,7 +72,7 @@ func TestBuildManifest_FirstReleaseShape(t *testing.T) {
 		assert.Contains(t, a.CanonicalURI, a.ArtifactRevision)
 		// The revision is an opaque ledger-minted label, NOT the content digest.
 		assert.NotEqual(t, digestHexOf(a.Payload.Digest), a.ArtifactRevision,
-			"revision must not be the digest hex (Martin: revision != digest)")
+			"revision must not be the digest hex (the Schema Registry: revision != digest)")
 		if a.Kind == "schema" {
 			assert.NotEmpty(t, a.SchemaClass)
 		}
