@@ -34,6 +34,11 @@ type LedgerEntry struct {
 // release manifest; it holds only the minimal revision bookkeeping the builder
 // needs, so committing it does not commit the manifest.
 //
+// Each artifact is keyed on its logical identity, kind/artifactType, not on its
+// digest. The digest is the change detector stored under that key: a lookup
+// finds the entry by name, then compares digests to decide whether to reuse the
+// stored revision or mint a new one.
+//
 // The Schema Registry owner requires the artifact revision to be an opaque,
 // time-orderable label minted only when an artifact changes — distinct from the
 // content digest. A stateless publisher cannot satisfy "same revision while
