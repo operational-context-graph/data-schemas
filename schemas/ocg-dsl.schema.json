@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.ocg.example/meta/ocg-dsl/1.0.0",
+  "$id": "https://operational-context-graph.dev/meta/ocg-dsl/1.0.0",
   "title": "OcgDslProgram",
   "description": "Structural schema for an ocg-dsl program (transformation or condition). The allowed CEL functions and transform built-ins are defined by backlog #366 and are not constrained here.",
   "type": "object",

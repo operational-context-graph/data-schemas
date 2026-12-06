@@ -4,7 +4,7 @@
 # incoming payload a source mapping reads from. It is not a canonical type.
 # First-pass seed, shaped from the fields the NetBox demo mapping consumes.
 $schema: "https://json-schema.org/draft/2020-12/schema"
-$id: "https://schemas.ocg.example/schema/netbox-device"
+$id: "https://operational-context-graph.dev/schema/netbox-device"
 x-schema-class: source-record
 title: NetboxDevice
 description: A NetBox DCIM device record consumed by the source mapping.

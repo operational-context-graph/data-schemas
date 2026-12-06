@@ -39,8 +39,8 @@ func buildInto(t *testing.T, out string) Result {
 		LedgerPath:     filepath.Join(out, "revisions.json"),
 		SchemaVersion:  "0.1.0",
 		Source:         testSource(),
-		RegistryOrigin: "https://schemas.ocg.example",
-		FormatSchemaID: "https://schemas.ocg.example/meta/schema-release-manifest",
+		RegistryOrigin: "https://operational-context-graph.dev",
+		FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
 	})
 	require.NoError(t, err)
 	return res
@@ -187,8 +187,8 @@ func TestBuild_Deterministic(t *testing.T) {
 			LedgerPath:     ledgerPath,
 			SchemaVersion:  "0.1.0",
 			Source:         testSource(),
-			RegistryOrigin: "https://schemas.ocg.example",
-			FormatSchemaID: "https://schemas.ocg.example/meta/schema-release-manifest",
+			RegistryOrigin: "https://operational-context-graph.dev",
+			FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
 		})
 		require.NoError(t, err)
 		return res

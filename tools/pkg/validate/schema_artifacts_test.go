@@ -10,7 +10,7 @@ import (
 func baseSchema() map[string]any {
 	return map[string]any{
 		"$schema":        "https://json-schema.org/draft/2020-12/schema",
-		"$id":            "https://schemas.ocg.example/schema/widget",
+		"$id":            "https://operational-context-graph.dev/schema/widget",
 		"x-schema-class": "entity-type",
 		"type":           "object",
 	}
@@ -63,7 +63,7 @@ func TestValidateSchema_RejectsInvalidBody(t *testing.T) {
 func TestValidateContext_Accepts(t *testing.T) {
 	doc := map[string]any{
 		"@context": map[string]any{
-			"ocg": "https://schemas.ocg.example/vocab#",
+			"ocg": "https://operational-context-graph.dev/vocab#",
 		},
 	}
 	assert.NoError(t, SchemaArtifactContextValidator{}.ValidateContext(doc))

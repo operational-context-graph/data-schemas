@@ -32,8 +32,8 @@ func buildManifest(t *testing.T) Manifest {
 	m, err := BuildManifest(in, ManifestOptions{
 		SchemaVersion:  "0.1.0",
 		Source:         testSource(),
-		RegistryOrigin: "https://schemas.ocg.example",
-		FormatSchemaID: "https://schemas.ocg.example/meta/schema-release-manifest",
+		RegistryOrigin: "https://operational-context-graph.dev",
+		FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
 		Ledger:         testLedger(),
 	})
 	require.NoError(t, err)
@@ -147,7 +147,7 @@ func TestBuildManifest_RequiresLedger(t *testing.T) {
 	_, err := BuildManifest(build(t), ManifestOptions{
 		SchemaVersion:  "0.1.0",
 		Source:         testSource(),
-		RegistryOrigin: "https://schemas.ocg.example",
+		RegistryOrigin: "https://operational-context-graph.dev",
 	})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "ledger")
@@ -159,8 +159,8 @@ func TestBuildManifest_RevisionStableWhileUnchanged(t *testing.T) {
 		return ManifestOptions{
 			SchemaVersion:  "0.1.0",
 			Source:         testSource(),
-			RegistryOrigin: "https://schemas.ocg.example",
-			FormatSchemaID: "https://schemas.ocg.example/meta/schema-release-manifest",
+			RegistryOrigin: "https://operational-context-graph.dev",
+			FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
 			Ledger:         l,
 		}
 	}
@@ -188,8 +188,8 @@ func TestBuildManifest_PreviousReleaseFromLedger(t *testing.T) {
 	opts := ManifestOptions{
 		SchemaVersion:  "0.2.0",
 		Source:         testSource(),
-		RegistryOrigin: "https://schemas.ocg.example",
-		FormatSchemaID: "https://schemas.ocg.example/meta/schema-release-manifest",
+		RegistryOrigin: "https://operational-context-graph.dev",
+		FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
 		Ledger:         l,
 	}
 

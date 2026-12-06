@@ -15,7 +15,7 @@ RELEASE_DIR := release
 COMPONENT       ?= operational-context-graph/ocg-schema-release
 PROVIDER        ?= operational-context-graph
 OCI_REGISTRY    ?= ghcr.io
-REGISTRY_ORIGIN ?= https://schemas.ocg.example
+REGISTRY_ORIGIN ?= https://operational-context-graph.dev
 SIGN_NAME       ?= ocg-schema-release-sig
 # SIGN_KEY is the path to the private signing key. Never commit a key.
 SIGN_KEY        ?= $(RELEASE_DIR)/sign.key

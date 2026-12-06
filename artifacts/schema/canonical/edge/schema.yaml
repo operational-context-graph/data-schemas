@@ -3,7 +3,7 @@
 # is the edgeType enum, not the artifactType. Shaped from the OCG canonical model
 # EdgeModel. An edge relates two canonical entities by their IRIs.
 $schema: "https://json-schema.org/draft/2020-12/schema"
-$id: "https://schemas.ocg.example/schema/edge"
+$id: "https://operational-context-graph.dev/schema/edge"
 x-schema-class: edge-type
 x-store:
   - data-center-inventory

@@ -27,7 +27,7 @@ holding that schema's `$id`. The tooling derives the context's identity from it:
 | `artifactType` | The type segment of the `x-describes` `$id`, for example `load-balancer`. |
 
 ```yaml
-x-describes: "https://schemas.ocg.example/schema/load-balancer"
+x-describes: "https://operational-context-graph.dev/schema/load-balancer"
 "@context":
   name: "schema:name"
 ```

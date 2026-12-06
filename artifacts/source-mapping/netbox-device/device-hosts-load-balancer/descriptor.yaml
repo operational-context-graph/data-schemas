@@ -4,7 +4,7 @@
 # edgeType HOSTS is set in the transformation. Conforms to Source Mapping
 # Descriptor v1.0.0. Authoring form: schema references carry id only; the release
 # binds the selector. programRef == on-disk program filename.
-$schema: "https://schemas.ocg.example/meta/source-mapping-descriptor"
+$schema: "https://operational-context-graph.dev/meta/source-mapping-descriptor"
 formatVersion: "0.1.0"
 id: device-hosts-load-balancer
 sourceSchema:

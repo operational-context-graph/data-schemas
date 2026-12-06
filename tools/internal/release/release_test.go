@@ -115,7 +115,7 @@ func TestBuild_RejectsDuplicateIdentity(t *testing.T) {
 		dir := filepath.Join(root, "schema", sub)
 		require.NoError(t, os.MkdirAll(dir, 0o750))
 		body := "" +
-			"$id: \"https://schemas.ocg.example/schema/dup\"\n" +
+			"$id: \"https://operational-context-graph.dev/schema/dup\"\n" +
 			"$schema: \"https://json-schema.org/draft/2020-12/schema\"\n" +
 			"x-schema-class: entity-type\n" +
 			"x-store: [data-center-inventory]\n" +

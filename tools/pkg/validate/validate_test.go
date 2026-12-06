@@ -75,8 +75,8 @@ func TestTree_RejectsDanglingContextDescribes(t *testing.T) {
 	b, err := os.ReadFile(ctx) //nolint:gosec // test reads a path it just constructed under a temp dir
 	require.NoError(t, err)
 	tampered := strings.Replace(string(b),
-		"https://schemas.ocg.example/schema/load-balancer",
-		"https://schemas.ocg.example/schema/ghost", 1)
+		"https://operational-context-graph.dev/schema/load-balancer",
+		"https://operational-context-graph.dev/schema/ghost", 1)
 	require.NotEqual(t, string(b), tampered, "the x-describes line must have been replaced")
 	require.NoError(t, os.WriteFile(ctx, []byte(tampered), 0o600))
 

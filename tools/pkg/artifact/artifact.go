@@ -49,10 +49,9 @@ const StoreKey = "x-store"
 // stable, literal identifier prefix, not a fetched URL (validation is offline).
 // It is the single authoritative definition of the publication base; external
 // importers of this package read it here, and no other file declares its own.
-// The host is an RFC 2606 reserved placeholder; finalize it to the real
-// publication domain before the first real release. Changing it is a deliberate
-// identity change: re-stamp every $id and bump versions.
-const IDBase = "https://schemas.ocg.example/"
+// The host is the OCG publication domain. Changing it is a deliberate identity
+// change: re-stamp every $id and bump versions.
+const IDBase = "https://operational-context-graph.dev/"
 
 // validClasses is the set of allowed x-schema-class values: entity-type,
 // edge-type, source-record. These are a subset of the schema-artifacts package's

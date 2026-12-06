@@ -91,7 +91,7 @@ type Changes struct {
 type ManifestOptions struct {
 	SchemaVersion  string
 	Source         Source
-	RegistryOrigin string  // base for canonicalUri, e.g. https://schemas.ocg.example
+	RegistryOrigin string  // base for canonicalUri, e.g. https://operational-context-graph.dev
 	FormatSchemaID string  // $schema of the manifest format
 	Ledger         *Ledger // revision ledger; carries ULIDs forward across releases
 }

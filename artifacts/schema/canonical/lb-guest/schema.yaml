@@ -4,7 +4,7 @@
 # artifactType discriminator on the entity base model, produced from the
 # F5-TENANT NetBox device type. First-pass seed.
 $schema: "https://json-schema.org/draft/2020-12/schema"
-$id: "https://schemas.ocg.example/schema/lb-guest"
+$id: "https://operational-context-graph.dev/schema/lb-guest"
 x-schema-class: entity-type
 x-store:
   - data-center-inventory

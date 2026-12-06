@@ -7,7 +7,7 @@
 # cables, and PDUs are their own types. Shaped from the OCG canonical model
 # (BaseModel + EntityModel).
 $schema: "https://json-schema.org/draft/2020-12/schema"
-$id: "https://schemas.ocg.example/schema/device"
+$id: "https://operational-context-graph.dev/schema/device"
 # x-schema-class is the artifact's schema class (entity-type, edge-type, or
 # source-record). It is an authored extension keyword; JSON
 # Schema validators ignore unknown keywords, so the document stays valid.

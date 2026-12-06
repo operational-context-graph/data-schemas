@@ -5,7 +5,7 @@
 # load-balancer is one artifactType in the network-device family of roles
 # (router, switch, firewall are siblings, authored separately).
 $schema: "https://json-schema.org/draft/2020-12/schema"
-$id: "https://schemas.ocg.example/schema/load-balancer"
+$id: "https://operational-context-graph.dev/schema/load-balancer"
 x-schema-class: entity-type
 x-store:
   - data-center-inventory

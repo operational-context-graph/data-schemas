@@ -47,7 +47,7 @@ func TestDiscover_DerivesIdentity(t *testing.T) {
 	ctx, ok := byType["context:load-balancer"]
 	require.True(t, ok, "missing context:load-balancer")
 	assert.Empty(t, ctx.Meta.SchemaClass)
-	assert.Equal(t, "https://schemas.ocg.example/schema/load-balancer", ctx.Meta.Describes)
+	assert.Equal(t, "https://operational-context-graph.dev/schema/load-balancer", ctx.Meta.Describes)
 }
 
 func TestDiscoverContext_RejectsMissingDescribes(t *testing.T) {
@@ -76,7 +76,7 @@ func TestDiscoverSchema_RejectsMissingClass(t *testing.T) {
 	path := filepath.Join(dir, "schema.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(
 		"$schema: \"https://json-schema.org/draft/2020-12/schema\"\n"+
-			"$id: \"https://schemas.ocg.example/schema/widget\"\n"+
+			"$id: \"https://operational-context-graph.dev/schema/widget\"\n"+
 			"type: object\n"), 0o600))
 
 	_, err := discoverSchema(dir, path)
@@ -89,7 +89,7 @@ func TestDiscoverSchema_RejectsInvalidClass(t *testing.T) {
 	path := filepath.Join(dir, "schema.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(
 		"$schema: \"https://json-schema.org/draft/2020-12/schema\"\n"+
-			"$id: \"https://schemas.ocg.example/schema/widget\"\n"+
+			"$id: \"https://operational-context-graph.dev/schema/widget\"\n"+
 			"x-schema-class: not-a-class\n"+
 			"type: object\n"), 0o600))
 
@@ -103,7 +103,7 @@ func TestDiscoverSchema_DerivesArtifactTypeFromID(t *testing.T) {
 	path := filepath.Join(dir, "schema.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(
 		"$schema: \"https://json-schema.org/draft/2020-12/schema\"\n"+
-			"$id: \"https://schemas.ocg.example/schema/compute-node\"\n"+
+			"$id: \"https://operational-context-graph.dev/schema/compute-node\"\n"+
 			"x-schema-class: entity-type\n"+
 			"x-store:\n  - data-center-inventory\n"+
 			"type: object\n"), 0o600))
@@ -120,7 +120,7 @@ func TestDiscoverSchema_RejectsCanonicalMissingStore(t *testing.T) {
 	path := filepath.Join(dir, "schema.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(
 		"$schema: \"https://json-schema.org/draft/2020-12/schema\"\n"+
-			"$id: \"https://schemas.ocg.example/schema/widget\"\n"+
+			"$id: \"https://operational-context-graph.dev/schema/widget\"\n"+
 			"x-schema-class: entity-type\n"+
 			"type: object\n"), 0o600))
 
@@ -134,7 +134,7 @@ func TestDiscoverSchema_RejectsSourceRecordWithStore(t *testing.T) {
 	path := filepath.Join(dir, "schema.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(
 		"$schema: \"https://json-schema.org/draft/2020-12/schema\"\n"+
-			"$id: \"https://schemas.ocg.example/schema/widget\"\n"+
+			"$id: \"https://operational-context-graph.dev/schema/widget\"\n"+
 			"x-schema-class: source-record\n"+
 			"x-store:\n  - data-center-inventory\n"+
 			"type: object\n"), 0o600))
@@ -149,7 +149,7 @@ func TestDiscoverSchema_RejectsInvalidStore(t *testing.T) {
 	path := filepath.Join(dir, "schema.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(
 		"$schema: \"https://json-schema.org/draft/2020-12/schema\"\n"+
-			"$id: \"https://schemas.ocg.example/schema/widget\"\n"+
+			"$id: \"https://operational-context-graph.dev/schema/widget\"\n"+
 			"x-schema-class: entity-type\n"+
 			"x-store:\n  - not-a-real-store\n"+
 			"type: object\n"), 0o600))

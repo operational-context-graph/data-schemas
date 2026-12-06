@@ -5,7 +5,7 @@
 # carry id only; the release binds the revision/version selector. programRef is a
 # resource name; by the authoring rule it equals the on-disk program filename.
 # programDigest values are the SHA-256 of the exact program bytes.
-$schema: "https://schemas.ocg.example/meta/source-mapping-descriptor"
+$schema: "https://operational-context-graph.dev/meta/source-mapping-descriptor"
 formatVersion: "0.1.0"
 id: device
 sourceSchema:

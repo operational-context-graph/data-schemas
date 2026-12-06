@@ -26,7 +26,7 @@ import (
 
 // defaultRegistryOrigin is the placeholder host for canonicalUri. The real
 // publication host is a team handshake item; override with --registry-origin.
-const defaultRegistryOrigin = "https://schemas.ocg.example"
+const defaultRegistryOrigin = "https://operational-context-graph.dev"
 
 // defaultManifestSchemaID is the $schema of the manifest format document.
 const defaultManifestSchemaID = defaultRegistryOrigin + "/meta/schema-release-manifest"
