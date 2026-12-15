@@ -24,6 +24,8 @@ import (
 	"github.com/operational-context-graph/data-schemas/tools/pkg/convert"
 	"github.com/operational-context-graph/data-schemas/tools/pkg/digest"
 
+	manifestpkg "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/manifest"
+
 	yaml "go.yaml.in/yaml/v3"
 )
 
@@ -387,7 +389,7 @@ func constructorYAML(opts Options) ([]byte, error) {
 					Input: constructorInput{
 						Type:      "File/v1",
 						Path:      "./" + manifestFileName,
-						MediaType: release.MediaTypeManifest,
+						MediaType: manifestpkg.MediaType,
 					},
 				},
 				{

@@ -5,6 +5,9 @@ vendor/
 *.exe~
 *.test
 coverage/
+# Go workspace files: single-module repo, used only for local multi-module spikes.
+go.work
+go.work.sum
 
 # Compiled class file
 *.class

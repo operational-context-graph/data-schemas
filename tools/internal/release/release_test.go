@@ -7,6 +7,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	schemaartifact "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/artifact"
+	sourcemapping "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/source-mapping"
 )
 
 func repoRoot(t *testing.T) string {
@@ -42,7 +45,7 @@ func TestBuild_Shape(t *testing.T) {
 	dev, ok := byKey["schema:device"]
 	require.True(t, ok)
 	assert.Equal(t, "entity-type", dev.SchemaClass)
-	assert.Equal(t, MediaTypeSchema, dev.Payload.MediaType)
+	assert.Equal(t, schemaartifact.SchemaMediaType, dev.Payload.MediaType)
 	assert.Regexp(t, `^sha-256:[0-9a-f]{64}$`, dev.Payload.Digest)
 	assert.Positive(t, dev.Payload.Size)
 	assert.Empty(t, dev.Resources)
@@ -50,10 +53,10 @@ func TestBuild_Shape(t *testing.T) {
 	// A source-mapping entry: descriptor payload + two program resources + deps.
 	sm, ok := byKey["source-mapping:device"]
 	require.True(t, ok)
-	assert.Equal(t, MediaTypeDescriptor, sm.Payload.MediaType)
+	assert.Equal(t, sourcemapping.DescriptorMediaType, sm.Payload.MediaType)
 	require.Len(t, sm.Resources, 2)
 	for _, r := range sm.Resources {
-		assert.Equal(t, ResourceRoleProgram, r.Role)
+		assert.Equal(t, string(schemaartifact.ResourceRoleProgram), r.Role)
 		assert.Regexp(t, `^sha-256:[0-9a-f]{64}$`, r.Digest)
 	}
 	// Dependencies include the source schema and the target schema.
@@ -100,7 +103,7 @@ func TestCheckProgramRef(t *testing.T) {
 	for _, r := range bad {
 		assert.Error(t, CheckProgramRef(r), "want error for %q", r)
 	}
-	good := []string{"condition.ocgdsl", "transformation.json", "sub/dir/prog.json"}
+	good := []string{"condition.cel", "transformation.json", "sub/dir/prog.json"}
 	for _, r := range good {
 		assert.NoError(t, CheckProgramRef(r), "want no error for %q", r)
 	}

@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/gowebpki/jcs"
+
+	manifestpkg "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/manifest"
 )
 
 // Manifest is the full v0.1.0 Schema Release Manifest the publisher assembles
@@ -139,7 +141,7 @@ func BuildManifest(in Input, opts ManifestOptions) (Manifest, error) {
 	for _, a := range in.Artifacts {
 		r := resolvedBy[a.Kind+"/"+a.ArtifactType]
 		rev := r.revision // opaque ULID from the ledger
-		canonical := fmt.Sprintf("%s/resources/%s/%s/%s", origin, a.Kind, a.ArtifactType, rev)
+		canonical := fmt.Sprintf("%s/v1/resources/%s/%s/%s", origin, a.Kind, a.ArtifactType, rev)
 
 		deps, err := resolveDeps(a.Dependencies, revByKey)
 		if err != nil {
@@ -212,7 +214,7 @@ func BuildManifest(in Input, opts ManifestOptions) (Manifest, error) {
 
 	return Manifest{
 		Schema:                opts.FormatSchemaID,
-		FormatVersion:         formatVersion,
+		FormatVersion:         string(manifestpkg.FormatVersion),
 		SchemaVersion:         opts.SchemaVersion,
 		PreviousRelease:       opts.Ledger.Prior(),
 		Source:                opts.Source,

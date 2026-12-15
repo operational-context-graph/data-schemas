@@ -74,7 +74,7 @@ The stages, in detail:
 | --- | --- |
 | **Author** | Edit one YAML file per artifact. Identity is derived, never authored: `kind` from the file, `artifactType` from `$id`, `schemaClass` from `x-schema-class`, stores from `x-store`. |
 | **convert** | YAML to deterministic JSON (`go.yaml.in/yaml/v3`). Rejects disallowed YAML first: anchors, aliases, merge keys, explicit tags, non-string keys. |
-| **validate** | JSON Schema 2020-12 (`santhosh-tekuri/jsonschema/v6`), JSON-LD context (`piprate/json-gold`), and source mapping (descriptor + `ocg-dsl` + `programDigest`). |
+| **validate** | JSON Schema 2020-12 (`santhosh-tekuri/jsonschema/v6`), JSON-LD context (`piprate/json-gold`), and source mapping (descriptor + `programDigest`). |
 | **bundle** | Publisher mints the full v0.1.0 manifest: `artifactRevision` is an opaque ULID carried by the committed ledger `releases/revisions.json` (minted on change, reused while unchanged), plus `canonicalUri`, `createdUnderSchemaVersion`, and `storageCatalog` from `x-store`. Writes the JCS manifest, the `release-content/` tree (one file per `bundlePath`), and `component-constructor.yaml`, then `ocm add component-version` (two resources: manifest `File/v1` + content `Dir/v1` TAR). |
 | **sign + verify** | `jsonNormalisationV4alpha1` descriptor normalization. |
 | **publish** | `ocm transfer` to GHCR. Component version equals the manifest `schemaVersion`. |
@@ -187,6 +187,20 @@ descriptor validation. The split follows the authoring-vs-release boundary: a sc
 context payload validates at authoring time, but a source-mapping descriptor validates only
 at release time, after the ledger has bound a revision selector to every schema reference.
 
+### Manifest types: producer and consumer
+
+The manifest JSON is the boundary between two roles. The authoring tool is the producer:
+it assembles the manifest, serializes it to JCS bytes, and ships them. The Schema Registry
+is the consumer: it receives the bytes, parses them, and validates them.
+
+The two roles need different Go types. The producer builds a manifest in a local struct
+with JSON tags, because the struct is serialized to the manifest bytes; the tags map each
+field to its JSON key. The `schema-artifacts` manifest and artifact types carry no JSON
+tags and no marshaler: that package parses bytes into its types and validates them, so its
+types are populated by its parser, never serialized. The authoring tool uses the
+`schema-artifacts` types at every validation call and keeps its own tagged types for
+manifest serialization.
+
 ### Who owns what
 
 ```mermaid
@@ -235,7 +249,7 @@ flowchart TD
         V0["convert YAML to JSON (convert + yamlfeatures)"]
         V1{"artifact kind?"}
         VS["schema / context:<br/>schema-artifacts artifact.ValidatePayloadFormat"]
-        VD["source-mapping descriptor:<br/>authoring-tool Go (meta-schema + ocg-dsl + programDigest)"]
+        VD["source-mapping descriptor:<br/>authoring-tool Go (meta-schema + programDigest)"]
         V0 --> V1
         V1 -- schema/context --> VS
         V1 -- source-mapping --> VD
@@ -271,7 +285,7 @@ The map, in words:
 | --- | --- | --- | --- |
 | YAML to JSON + allowed-YAML gate | authoring + release | data-schemas | `pkg/convert`, `pkg/yamlfeatures` |
 | Schema / context payload format | authoring (PR gate) | schema-artifacts | `artifact.ValidatePayloadFormat` via `pkg/validate` adapter |
-| Descriptor structure + programs | authoring (PR gate) | data-schemas | `pkg/validate` (meta-schema + ocg-dsl + `programDigest`) |
+| Descriptor structure + programs | authoring (PR gate) | data-schemas | `pkg/validate` (meta-schema + `programDigest`) |
 | Identity discovery (kind/type/class) | authoring + release | data-schemas | `pkg/artifact` |
 | Manifest + ULID revisions + chain | release | data-schemas | `internal/release` (+ ledger) |
 | Descriptor validation, release form | release | schema-artifacts | `internal/release.ValidateDescriptors` → `sourcemapping.Validate` |
@@ -288,9 +302,9 @@ against the released form.
 
 ```mermaid
 flowchart TD
-    D["descriptor.yaml<br/>id, sourceSchema, engine (ocg-dsl), programs"]
+    D["descriptor.yaml<br/>id, sourceSchema, engine (ocg-sml), programs"]
     D --> CP["condition program (optional)<br/>when the mapping applies"]
-    D --> TP["transformation programs (one or more)<br/>ocg-dsl rules: target + from/cel/value"]
+    D --> TP["transformation programs (one or more)<br/>SML program: targets + sources"]
     D -.references.-> SS["source-record schema"]
     TP -.targets.-> CS["canonical schema (entity/edge)"]
 

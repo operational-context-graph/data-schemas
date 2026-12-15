@@ -13,8 +13,8 @@ artifacts; each is its own mapping folder with its own condition.
 | File | Purpose |
 | --- | --- |
 | `descriptor.yaml` | Identity, schema references, engine, and program bindings. |
-| `transformation.json` | An ocg-dsl transformation program. At least one is required. |
-| `condition.ocgdsl` | An optional ocg-dsl condition program. |
+| `transformation.json` | A transformation program. At least one is required. |
+| `condition.cel` | An optional condition program. |
 
 A source mapping's metadata is its `descriptor.yaml`.
 
@@ -46,7 +46,7 @@ the Schema Registry.
 | `formatVersion` | yes | Descriptor format version; `0.1.0`. |
 | `id` | yes | Source mapping logical type, for example `load-balancer`. |
 | `sourceSchema.id` | yes | The source-record schema the mapping reads. |
-| `engine.language` | yes | The program language, for example `ocg-dsl`. |
+| `engine.language` | yes | The program language, for example `ocg-sml`. |
 | `engine.languageVersion` | yes | The language version, for example `0.1.0`. |
 | `engine.executionProfile` | yes | The execution profile, for example `ocg-custom-transformations`. |
 | `programs.transformations` | yes | One or more transformation programs. |
@@ -74,7 +74,7 @@ release exists.
 
 `programRef` is a manifest-local resource name, not a file path. By the authoring rule the
 resource name equals the on-disk program filename within the mapping directory, so
-`condition.ocgdsl` and `transformation.json` are both the filename and the resource name.
+`condition.cel` and `transformation.json` are both the filename and the resource name.
 The release step records each program as a resource with role `program`. `programDigest`
 is the SHA-256 of the exact program bytes, written as `sha-256:<hex>`; the validator
 recomputes and compares it.
@@ -82,25 +82,16 @@ recomputes and compares it.
 A transformation MUST target a canonical schema (entity or edge).
 It MUST NOT target a source-record schema.
 
-## ocg-dsl programs
+## Programs
 
-An ocg-dsl program is a JSON document. A transformation program carries a `rules`
-array. A condition program carries a single `condition` expression.
+Program structure is defined by the Source Mapping Language (SML) specification owned by
+the Schema Registry. A transformation program is a JSON document; a condition program is a
+CEL text file. This repository binds programs by reference and digest; it does not define
+or execute the program language.
 
-Each transformation rule carries a `target` and exactly one source form. The `target`
-is an RFC 6901 JSON Pointer into the target record. The source form is one of:
-
-| Form | Meaning |
-| --- | --- |
-| `value` | A literal value. |
-| `from` | An RFC 9535 JSONPath into the source record. |
-| `cel` | A CEL expression evaluated against the source record. |
-
-A condition expression uses the same `value`, `from`, or `cel` form and yields a
-boolean.
-
-The first pass validates program structure only. Backlog #366 defines the allowed CEL
-functions and transform built-ins. This repository does not execute programs.
+The media types approximate the SML v0.1.0 shape: `application/vnd.apeiro.ocg.sml.v1+json`
+for a JSON transformation program, and `text/vnd.apeiro.ocg.cel.v1` for a CEL condition
+program.
 
 ## Many mappings per source
 

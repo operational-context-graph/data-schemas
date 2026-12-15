@@ -3,7 +3,7 @@
 # type; the tenant record carries the parent reference, so it establishes the
 # relationship from the parent's load-balancer role to this guest. Target is the
 # generic edge schema; edgeType HOSTS is set in the transformation. Conforms to
-# Source Mapping Descriptor v1.0.0. Authoring form: schema references carry id
+# Source Mapping Descriptor v0.1.0. Authoring form: schema references carry id
 # only; the release binds the selector. programRef == on-disk program filename.
 $schema: "https://operational-context-graph.dev/meta/source-mapping-descriptor"
 formatVersion: "0.1.0"
@@ -11,16 +11,16 @@ id: load-balancer-hosts-lb-guest
 sourceSchema:
   id: netbox-device
 engine:
-  language: ocg-dsl
-  languageVersion: "1.0.0"
+  language: ocg-sml
+  languageVersion: "0.1.0"
   executionProfile: ocg-custom-transformations
 programs:
   condition:
-    programRef: condition.ocgdsl
-    programDigest: "sha-256:483a9102d4da387506605cc54b24599014858d25d9d50fb94afba47d5e9d0bb9"
+    programRef: condition.cel
+    programDigest: "sha-256:30f1c00ac3bb922a255b7c3e1817ad0038d342e76c10bfb92da3e902755a81cd"
   transformations:
     - targetSchema:
         id: edge
       cardinality: one
       programRef: transformation.json
-      programDigest: "sha-256:f8d15312503cd242fcaca200266eeb759c78ec3597623144e7218399e11a5282"
+      programDigest: "sha-256:c93db00bd832da92fb01e7560745ffa8b1b6607dea17e9828a744a78c751d510"

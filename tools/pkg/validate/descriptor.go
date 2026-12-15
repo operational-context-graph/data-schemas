@@ -42,17 +42,13 @@ type transformation struct {
 // needs, loaded once from the schemas/ directory.
 type MetaSchemas struct {
 	Descriptor any
-	OcgDsl     any
 }
 
-// LoadMetaSchemas reads the descriptor and ocg-dsl meta-schemas from dir.
+// LoadMetaSchemas reads the descriptor meta-schema from dir.
 func LoadMetaSchemas(dir string) (MetaSchemas, error) {
 	var ms MetaSchemas
 	var err error
 	if ms.Descriptor, err = readJSON(filepath.Join(dir, "source-mapping-descriptor.schema.json")); err != nil {
-		return ms, err
-	}
-	if ms.OcgDsl, err = readJSON(filepath.Join(dir, "ocg-dsl.schema.json")); err != nil {
 		return ms, err
 	}
 	return ms, nil
@@ -76,8 +72,9 @@ type DescriptorValidatorImpl struct {
 }
 
 // ValidateDescriptor runs the full descriptor check for the source mapping in
-// dir: meta-schema conformance, program digest integrity, ocg-dsl structure,
-// JSON Pointer form, and schema reference resolution.
+// dir: meta-schema conformance, program digest integrity, and schema reference
+// resolution. Program-body structure is defined by the Source Mapping Language
+// specification owned by the Schema Registry and is not validated here.
 func (d DescriptorValidatorImpl) ValidateDescriptor(dir string, known KnownArtifacts) error {
 	descPath := filepath.Join(dir, "descriptor.yaml")
 	descJSON, err := convert.File(descPath)
@@ -127,7 +124,9 @@ func (d DescriptorValidatorImpl) ValidateDescriptor(dir string, known KnownArtif
 	return nil
 }
 
-// checkProgram verifies the digest and ocg-dsl structure of one program.
+// checkProgram verifies the digest integrity of one program. Program-body
+// structure is defined by the Source Mapping Language specification owned by the
+// Schema Registry; this tool does not validate it.
 func (d DescriptorValidatorImpl) checkProgram(dir string, p program) error {
 	progPath, err := safeJoin(dir, p.ProgramRef)
 	if err != nil {
@@ -143,23 +142,6 @@ func (d DescriptorValidatorImpl) checkProgram(dir string, p program) error {
 	if got != p.ProgramDigest {
 		return fmt.Errorf("programDigest mismatch for %s: recorded %s, computed %s", p.ProgramRef, p.ProgramDigest, got)
 	}
-
-	// ocg-dsl structural conformance.
-	progBytes, err := os.ReadFile(progPath) //nolint:gosec // progPath is a program file referenced by a descriptor within the artifacts tree
-	if err != nil {
-		return fmt.Errorf("read %s: %w", progPath, err)
-	}
-	var progAny any
-	if err := json.Unmarshal(progBytes, &progAny); err != nil {
-		return fmt.Errorf("parse %s: %w", progPath, err)
-	}
-	if err := MetaSchemaValidate(d.Meta.OcgDsl, progAny, "ocg-dsl"); err != nil {
-		return fmt.Errorf("%s: %w", p.ProgramRef, err)
-	}
-
-	// The ocg-dsl meta-schema's `target` pattern is the single authority on
-	// JSON Pointer form (RFC 6901). It ran above, so no separate Go check is
-	// needed here; a parallel check would duplicate the rule and could drift.
 	return nil
 }
 

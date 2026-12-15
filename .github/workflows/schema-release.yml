@@ -35,7 +35,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.work
+          go-version-file: tools/go.mod
           # Disable module caching: this job builds and signs the release bundle,
           # so a poisoned cache must not be able to feed the signed artifact
           # (zizmor cache-poisoning).

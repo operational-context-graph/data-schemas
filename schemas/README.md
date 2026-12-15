@@ -6,12 +6,11 @@ repository.
 | File | Validates |
 | --- | --- |
 | `source-mapping-descriptor.schema.json` | Source mapping descriptor files. |
-| `ocg-dsl.schema.json` | `ocg-dsl` transformation and condition program files. |
 | `release-manifest.schema.json` | Release manifest files under `releases/`. |
 
-The `ocg-dsl` schema defines the structure of a program. The set of allowed CEL
-functions and transform built-ins is defined separately in backlog #366 and is kept in
-sync with the schema.
+The Source Mapping Language (SML) that defines program structure is owned by the Schema
+Registry. This repository does not carry an SML program schema; program-body validation is
+consumed from the Registry.
 
 `source-mapping-descriptor.schema.json` and `release-manifest.schema.json` conform to the
 authoritative v0.1.0 formats defined by the Schema Registry (the `schema-artifacts`

@@ -15,21 +15,20 @@ import (
 	"regexp"
 	"sort"
 
+	manifestpkg "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/manifest"
+
 	"github.com/operational-context-graph/data-schemas/tools/pkg/artifact"
 )
 
-// Media types from the v0.1.0 specs.
+// Program media types approximate the Source Mapping Language (SML) v0.1.0 shape
+// defined by the Schema Registry. The Registry owns the authoritative values;
+// adopt its exported constants when available. Defined once here so the version
+// spelling lives in a single place.
 const (
-	MediaTypeSchema        = "application/schema+json"
-	MediaTypeContext       = "application/ld+json;profile=\"http://www.w3.org/ns/json-ld#context\""
-	MediaTypeDescriptor    = "application/vnd.apeiro.ocg.source-mapping.v1+json"
-	MediaTypeProgramJSON   = "application/vnd.apeiro.ocg.source-mapping-program.v1+json"
-	MediaTypeProgramOcgdsl = "application/vnd.apeiro.ocg.source-mapping-program.v1+ocgdsl"
-	// MediaTypeManifest is the OCM resource media type for the JCS-serialized
-	// Schema Release Manifest embedded via File/v1.
-	MediaTypeManifest   = "application/vnd.apeiro.ocg.schema-release-manifest.v1+json"
-	ResourceRoleProgram = "program"
-	formatVersion       = "0.1.0"
+	// MediaTypeProgramSMLJSON labels a JSON transformation program.
+	MediaTypeProgramSMLJSON = "application/vnd.apeiro.ocg.sml.v1+json"
+	// MediaTypeProgramCEL labels a CEL text condition program.
+	MediaTypeProgramCEL = "text/vnd.apeiro.ocg.cel.v1"
 )
 
 var semverRe = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
@@ -121,7 +120,7 @@ func Build(root, schemaVersion string, src Source) (Input, error) {
 	})
 
 	return Input{
-		FormatVersion: formatVersion,
+		FormatVersion: string(manifestpkg.FormatVersion),
 		SchemaVersion: schemaVersion,
 		Source:        src,
 		Artifacts:     entries,

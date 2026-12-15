@@ -87,7 +87,7 @@ func generateMapping(dir, root, outDir string) ([]string, error) {
 	for _, e := range entries {
 		name := e.Name()
 		ext := filepath.Ext(name)
-		if ext != ".json" && ext != ".ocgdsl" {
+		if ext != ".json" && ext != ".cel" {
 			continue
 		}
 		src := filepath.Join(dir, name)

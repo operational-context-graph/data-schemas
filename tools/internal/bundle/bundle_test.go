@@ -15,6 +15,8 @@ import (
 	yaml "go.yaml.in/yaml/v3"
 
 	"github.com/operational-context-graph/data-schemas/tools/internal/release"
+
+	manifestpkg "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/manifest"
 )
 
 func repoRoot(t *testing.T) string {
@@ -148,7 +150,7 @@ func TestBuild_ConstructorProfile(t *testing.T) {
 	assert.Equal(t, "schema-release-manifest", manifestRes.Name)
 	assert.Equal(t, "blob", manifestRes.Type)
 	assert.Equal(t, "File/v1", manifestRes.Input.Type)
-	assert.Equal(t, release.MediaTypeManifest, manifestRes.Input.MediaType)
+	assert.Equal(t, manifestpkg.MediaType, manifestRes.Input.MediaType)
 	assert.Nil(t, manifestRes.Input.Compress, "File/v1 has no compress field")
 
 	contentRes := c.Resources[1]

@@ -11,6 +11,9 @@ import (
 	"github.com/operational-context-graph/data-schemas/tools/pkg/artifact"
 	"github.com/operational-context-graph/data-schemas/tools/pkg/convert"
 	"github.com/operational-context-graph/data-schemas/tools/pkg/digest"
+
+	schemaartifact "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/artifact"
+	sourcemapping "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/source-mapping"
 )
 
 // buildEntry builds one artifact entry: payload byte descriptor, resources
@@ -29,7 +32,7 @@ func buildEntry(a artifact.Artifact, root string) (Artifact, error) {
 }
 
 func buildSchemaEntry(a artifact.Artifact, root string) (Artifact, error) {
-	payload, err := payloadFromYAML(a.PayloadFile, root, MediaTypeSchema)
+	payload, err := payloadFromYAML(a.PayloadFile, root, schemaartifact.SchemaMediaType)
 	if err != nil {
 		return Artifact{}, err
 	}
@@ -45,7 +48,7 @@ func buildSchemaEntry(a artifact.Artifact, root string) (Artifact, error) {
 }
 
 func buildContextEntry(a artifact.Artifact, root string) (Artifact, error) {
-	payload, err := payloadFromYAML(a.PayloadFile, root, MediaTypeContext)
+	payload, err := payloadFromYAML(a.PayloadFile, root, schemaartifact.ContextMediaType)
 	if err != nil {
 		return Artifact{}, err
 	}
@@ -60,7 +63,7 @@ func buildContextEntry(a artifact.Artifact, root string) (Artifact, error) {
 
 func buildMappingEntry(a artifact.Artifact, root string) (Artifact, error) {
 	// Payload is the descriptor converted to JSON.
-	payload, err := payloadFromYAML(a.DescriptorFile, root, MediaTypeDescriptor)
+	payload, err := payloadFromYAML(a.DescriptorFile, root, sourcemapping.DescriptorMediaType)
 	if err != nil {
 		return Artifact{}, err
 	}
@@ -108,7 +111,7 @@ func buildProgramResources(dir, root string, d descriptorDoc) ([]Resource, error
 		}
 		out = append(out, Resource{
 			Name: ref,
-			Role: ResourceRoleProgram,
+			Role: string(schemaartifact.ResourceRoleProgram),
 			Byte: Byte{
 				MediaType:  programMediaType(ref),
 				Digest:     digest.Bytes(b),
@@ -236,10 +239,10 @@ func parseDescriptor(path string) (descriptorDoc, error) {
 }
 
 func programMediaType(name string) string {
-	if filepath.Ext(name) == ".ocgdsl" {
-		return MediaTypeProgramOcgdsl
+	if filepath.Ext(name) == ".cel" {
+		return MediaTypeProgramCEL
 	}
-	return MediaTypeProgramJSON
+	return MediaTypeProgramSMLJSON
 }
 
 // BundlePath returns path relative to root, with / separators. It is the

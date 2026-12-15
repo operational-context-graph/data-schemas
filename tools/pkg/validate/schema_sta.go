@@ -15,8 +15,8 @@ func (denySchemaLoader) Load(url string) (any, error) {
 }
 
 // MetaSchemaValidate validates an instance against a meta-schema document, both
-// already parsed into map[string]any. It is used for descriptor and ocg-dsl
-// validation against the schemas under schemas/.
+// already parsed into map[string]any. It is used for descriptor validation
+// against the schemas under schemas/.
 func MetaSchemaValidate(metaSchema, instance any, label string) error {
 	c := jsonschema.NewCompiler()
 	c.DefaultDraft(jsonschema.Draft2020)

@@ -1,5 +1,5 @@
 {
-  "ocgDslVersion": "1.0.0",
+  "version": "0.1.0",
   "rules": [
     { "target": "/iri", "cel": "'urn:ocg:tenant/lb-guest/' + string(source.id)" },
     { "target": "/artifactType", "value": "lb-guest" },

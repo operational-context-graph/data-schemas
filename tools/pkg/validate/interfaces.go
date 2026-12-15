@@ -26,8 +26,8 @@ type ContextValidator interface {
 
 // DescriptorValidator validates a source mapping directory.
 type DescriptorValidator interface {
-	// ValidateDescriptor validates the descriptor, its program digests, and
-	// its ocg-dsl programs, and resolves its schema references against known.
+	// ValidateDescriptor validates the descriptor and its program digests, and
+	// resolves its schema references against known.
 	ValidateDescriptor(dir string, known KnownArtifacts) error
 }
 
