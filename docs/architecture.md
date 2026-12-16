@@ -307,6 +307,18 @@ semantics) is owned by the Source Mapping Language (SML) specification at the Sc
 Registry. The current descriptor is an SML skeleton: the engine metadata and program
 bindings exist, and the program-body structure is reused when the SML specification lands.
 
+Two source-mapping validations are pending, with separate blockers:
+
+- **Descriptor structure** (shape, engine metadata, program bindings, schema reference
+  existence and class) is revision-free but blocked at authoring time because the current
+  `sourcemapping` parser requires a revision selector. It unblocks when the Schema Registry
+  adds a revision-free entry point (adoption Request 1). Release-time validation already
+  covers it.
+- **Program bodies** (a condition is valid CEL, a transformation is valid SML, each is
+  well-formed against the source schema) has no validator yet. It is pulled in when the
+  Schema Registry's SML package is available. This is separate from and later than the
+  structural check; the revision-free entry point does not provide it.
+
 ```mermaid
 flowchart TD
     D["descriptor.yaml<br/>id, sourceSchema, engine (ocg-sml), programs"]
@@ -315,7 +327,7 @@ flowchart TD
     D -.references.-> SS["source-record schema"]
     TP -.targets.-> CS["canonical schema (entity/edge)"]
 
-    TP -.->|program-body structure + validation| SML["SML specification (Schema Registry)<br/>owns program structure — pending (?)<br/>reused here when SML lands"]
+    TP -.->|program-body validation: valid CEL / SML,<br/>well-formed against source schema| SML["SML package (Schema Registry)<br/>program-body validation — pending (?)<br/>pulled in when the SML package lands"]
 
     note["One source schema can have many mappings,<br/>each with a condition. The registry exposes all<br/>candidates; the runtime engine evaluates conditions<br/>and runs transformations at runtime."]
 

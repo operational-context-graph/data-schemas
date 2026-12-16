@@ -112,6 +112,8 @@ func validateOne(v Validators, a artifact.Artifact, schemaIDs map[string]bool) e
 	case artifact.KindSourceMapping:
 		// Not validated at authoring time; see Default.
 		//
+		// Two distinct validations are pending here, with different blockers:
+		//
 		// TODO(authoring-sourcemapping): validate the descriptor's revision-free
 		// structure here (shape, engine metadata, program bindings, schema
 		// reference existence/class). Blocked: sourcemapping.ValidateRelease
@@ -120,6 +122,15 @@ func validateOne(v Validators, a artifact.Artifact, schemaIDs map[string]bool) e
 		// structural entry point from schema-artifacts — see Request 1 in
 		// docs/schema-artifacts-adoption-requests.md. Until then a source mapping is
 		// first validated at release time (internal/release.Validate).
+		//
+		// TODO(sml-program-body): validate program bodies — a condition is valid
+		// CEL, a transformation is valid SML, each is well-formed against the source
+		// schema. This is separate from and later than the structural check above:
+		// it is not unblocked by Request 1. No validator exists yet; the
+		// schema-artifacts package checks program bytes only for digest integrity
+		// and binding, never opening or compiling them. Pull this in when the Schema
+		// Registry's SML package is available (plan: round-trip-bound-payload.md
+		// "out of scope", PR #278).
 		return nil
 	default:
 		return fmt.Errorf("%s: unknown kind %q", a.Dir, a.Kind)
