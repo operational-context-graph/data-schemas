@@ -27,7 +27,7 @@ flowchart LR
         A1 --> A2
     end
 
-    subgraph CI["Per-PR validation · schema-validation.yml"]
+    subgraph CI["Validation · schema-validation.yml"]
         direction TB
         C1["convert YAML to JSON"]
         C2["validate: schema, context, mapping"]
@@ -36,7 +36,7 @@ flowchart LR
 
     subgraph REL["Release on vX.Y.Z tag · schema-release.yml"]
         direction TB
-        V["validate (re-run the gate)"]
+        V["validate (re-run the validation gate)"]
         B["bundle: mint manifest + content"]
         S["sign + verify"]
         P["publish"]
@@ -80,7 +80,7 @@ The stages, in detail:
 | **publish** | `ocm transfer` to GHCR. Component version equals the manifest `schemaVersion`. |
 
 The release reruns `convert` and `validate` before it bundles, so the bytes it ships are
-the same deterministic JSON the PR gate checked. The manifest is a build artifact, built
+the same deterministic JSON the validation gate checked. The manifest is a build artifact, built
 inside the bundle and never committed.
 
 ## Artifact identity and classes
@@ -209,7 +209,7 @@ flowchart TB
         direction TB
         subgraph PKG["pkg/ (reusable, importable)"]
             CONV["convert · YAML to JSON"]
-            YF["yamlfeatures · allowed-YAML gate"]
+            YF["yamlfeatures · allowed-YAML check"]
             DIG["digest · sha-256"]
             ARTP["artifact · identity discovery"]
             VAL["validate · orchestration + adapters"]
@@ -244,7 +244,7 @@ flowchart TB
 flowchart TD
     A["author edits YAML"]
 
-    subgraph AUTH["Authoring / PR time — validate subcommand (PR gate)"]
+    subgraph AUTH["Authoring / PR time — validate subcommand (validation gate)"]
         direction TB
         V0["convert YAML to JSON (convert + yamlfeatures)"]
         V1{"artifact kind?"}
@@ -284,8 +284,8 @@ The map, in words:
 
 | Step | Runs when | Owner | Code |
 | --- | --- | --- | --- |
-| YAML to JSON + allowed-YAML gate | authoring + release | data-schemas | `pkg/convert`, `pkg/yamlfeatures` |
-| Schema / context payload format | authoring (PR gate) | schema-artifacts | `artifact.ValidatePayloadFormat` via `pkg/validate` adapter |
+| YAML to JSON + allowed-YAML check | authoring + release | data-schemas | `pkg/convert`, `pkg/yamlfeatures` |
+| Schema / context payload format | authoring (validation gate) | schema-artifacts | `artifact.ValidatePayloadFormat` via `pkg/validate` adapter |
 | Source-mapping descriptor | release only | schema-artifacts | not validated at authoring time; the authoring form carries `id` only, and `sourcemapping.ValidateRelease` needs the revision selectors a release binds |
 | Identity discovery (kind/type/class) | authoring + release | data-schemas | `pkg/artifact` |
 | Manifest + ULID revisions + chain | release | data-schemas | `internal/release` (+ ledger) |
