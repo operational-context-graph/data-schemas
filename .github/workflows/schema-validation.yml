@@ -31,3 +31,36 @@ jobs:
 
       - name: Validate every artifact
         run: make validate
+
+  go:
+    name: Go test + lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: tools/go.mod
+          # Disable module caching to avoid cache poisoning (zizmor).
+          # TODO(ci-cache): confirm with the security team which convention to
+          # follow — this repo's cache: false, or operational-context-graph's
+          # caching (cache-dependency-path: "**/go.sum"). Align both repos once
+          # decided.
+          cache: false
+
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.16.0
+          install-only: true
+
+      - name: Run tests
+        run: make test
+
+      - name: Run linters
+        run: make lint
+
