@@ -249,7 +249,7 @@ flowchart TD
         V0["convert YAML to JSON (convert + yamlfeatures)"]
         V1{"artifact kind?"}
         VS["schema / context:<br/>schema-artifacts artifact.ValidatePayloadFormat"]
-        VD["source-mapping descriptor:<br/>not validated here — needs release revisions"]
+        VD["source-mapping descriptor:<br/>structural check deferred (?)<br/>needs revision-free entry point — adoption Request 1"]
         V0 --> V1
         V1 -- schema/context --> VS
         V1 -- source-mapping --> VD
@@ -301,15 +301,26 @@ producing the form the parser requires, so descriptor validation runs then.
 
 ## Source mapping structure
 
+This repository binds programs by reference and digest. It does not define or execute the
+program language. Program structure (a transformation's targets and sources, the condition
+semantics) is owned by the Source Mapping Language (SML) specification at the Schema
+Registry. The current descriptor is an SML skeleton: the engine metadata and program
+bindings exist, and the program-body structure is reused when the SML specification lands.
+
 ```mermaid
 flowchart TD
     D["descriptor.yaml<br/>id, sourceSchema, engine (ocg-sml), programs"]
-    D --> CP["condition program (optional)<br/>when the mapping applies"]
-    D --> TP["transformation programs (one or more)<br/>SML program: targets + sources"]
+    D --> CP["condition program (optional)<br/>CEL text, bound by ref + digest"]
+    D --> TP["transformation programs (one or more)<br/>SML document, bound by ref + digest"]
     D -.references.-> SS["source-record schema"]
     TP -.targets.-> CS["canonical schema (entity/edge)"]
 
+    TP -.->|program-body structure + validation| SML["SML specification (Schema Registry)<br/>owns program structure — pending (?)<br/>reused here when SML lands"]
+
     note["One source schema can have many mappings,<br/>each with a condition. The registry exposes all<br/>candidates; the runtime engine evaluates conditions<br/>and runs transformations at runtime."]
+
+    classDef pending fill:#fff,stroke:#9aa0a6,stroke-dasharray: 4 3;
+    class SML pending;
 ```
 
 ## Where the pieces are defined

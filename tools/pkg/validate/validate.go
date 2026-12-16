@@ -111,6 +111,15 @@ func validateOne(v Validators, a artifact.Artifact, schemaIDs map[string]bool) e
 		}
 	case artifact.KindSourceMapping:
 		// Not validated at authoring time; see Default.
+		//
+		// TODO(authoring-sourcemapping): validate the descriptor's revision-free
+		// structure here (shape, engine metadata, program bindings, schema
+		// reference existence/class). Blocked: sourcemapping.ValidateRelease
+		// rejects an id-only reference because it requires the revision selectors a
+		// release binds, which do not exist at authoring time. Needs a revision-free
+		// structural entry point from schema-artifacts — see Request 1 in
+		// docs/schema-artifacts-adoption-requests.md. Until then a source mapping is
+		// first validated at release time (internal/release.Validate).
 		return nil
 	default:
 		return fmt.Errorf("%s: unknown kind %q", a.Dir, a.Kind)
