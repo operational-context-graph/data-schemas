@@ -89,6 +89,8 @@ func schemaIDSet(arts []artifact.Artifact) map[string]bool {
 func validateOne(v Validators, a artifact.Artifact, schemaIDs map[string]bool) error {
 	switch a.Kind {
 	case artifact.KindSchema:
+		// TODO(iri-pattern): add a JSON Schema `pattern` to the `iri` field on the
+		// canonical entity schemas so this path rejects a malformed iri. Deferred .
 		doc, err := convertToAny(a.PayloadFile)
 		if err != nil {
 			return err

@@ -22,7 +22,7 @@ SIGN_KEY        ?= $(RELEASE_DIR)/sign.key
 CTF_DIR         := $(RELEASE_DIR)/ctf
 CV_REF          := ctf::./$(CTF_DIR)//$(COMPONENT):$(VERSION)
 
-.PHONY: help build test vet lint validate generate release bundle sign verify publish \
+.PHONY: help build test vet lint todo validate generate release bundle sign verify publish \
 	tidy tidy-check vuln _require-version _require-ocm
 
 help:
@@ -31,6 +31,7 @@ help:
 	@echo "  test         run unit tests"
 	@echo "  vet          run go vet"
 	@echo "  lint         run golangci-lint"
+	@echo "  todo         list TODO/FIXME/HACK comments in the tool"
 	@echo "  validate     validate every artifact in $(ARTIFACTS_DIR)"
 	@echo "  generate     write generated JSON into $(GEN_DIR) (gitignored)"
 	@echo "  release      write the release input into $(RELEASE_DIR) (needs VERSION=x.y.z)"
@@ -53,6 +54,13 @@ vet:
 
 lint:
 	cd $(TOOLS_DIR) && golangci-lint run
+
+# todo lists TODO/FIXME/HACK comments via an isolated godox config, so the main
+# lint target stays a code-quality gate and does not fail on tracked TODOs. The
+# target reports the comments and succeeds; godox exits non-zero when it finds
+# any, so swallow that exit code.
+todo:
+	cd $(TOOLS_DIR) && golangci-lint run -c .golangci.godox.yml || true
 
 validate:
 	cd $(TOOLS_DIR) && go run . validate ../$(ARTIFACTS_DIR)
