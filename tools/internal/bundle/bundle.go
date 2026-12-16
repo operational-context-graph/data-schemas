@@ -276,9 +276,11 @@ func writeContent(m release.Manifest, content map[string][]byte, contentDir stri
 // bundlePath the release builder assigns (via release.BundlePath, the shared
 // definition). A schema/context payload is converted YAML->JSON; a source-mapping
 // descriptor is converted YAML->JSON and then bound to revByType (the release's
-// schema revisions), so the shipped descriptor carries the revision selector the
-// schema-artifacts parser requires; a program file is read verbatim, because the
-// digest commits to its exact bytes. Program files come from the descriptor's
+// schema revisions) and to each program's computed digest, so the shipped
+// descriptor carries the revision selector and program digest the schema-artifacts
+// parser requires; a program file is read verbatim, because the digest commits to
+// its exact bytes. Each program is read once: its bytes ship verbatim and its
+// digest binds into the descriptor. Program files come from the descriptor's
 // programRefs (release.ProgramRefs), the same source the manifest resources use,
 // so the content and the manifest never diverge.
 func contentBytes(root string, revByType map[string]string) (map[string][]byte, error) {
@@ -306,12 +308,17 @@ func contentBytes(root string, revByType map[string]string) (map[string][]byte, 
 		}
 		return put(bp, b)
 	}
-	addBoundDescriptor := func(yamlPath string) error {
+	// addBoundDescriptor converts the authored descriptor, then binds the release
+	// revision selectors and each program's computed digest into it. programDigests
+	// maps each programRef to the digest of the program bytes the bundle ships, so
+	// the descriptor's programDigest equals the program resource digest by
+	// construction.
+	addBoundDescriptor := func(yamlPath string, programDigests map[string]string) error {
 		b, err := convert.File(yamlPath)
 		if err != nil {
 			return err
 		}
-		bound, err := release.BindSelectors(b, revByType)
+		bound, err := release.BindSelectors(b, revByType, programDigests)
 		if err != nil {
 			return err
 		}
@@ -321,17 +328,6 @@ func contentBytes(root string, revByType map[string]string) (map[string][]byte, 
 		}
 		return put(bp, bound)
 	}
-	addVerbatim := func(path string) error {
-		b, err := os.ReadFile(path) //nolint:gosec // path is a program file inside a discovered mapping directory
-		if err != nil {
-			return fmt.Errorf("read %s: %w", path, err)
-		}
-		bp, err := release.BundlePath(root, path)
-		if err != nil {
-			return err
-		}
-		return put(bp, b)
-	}
 
 	for _, a := range arts {
 		switch a.Kind {
@@ -340,20 +336,33 @@ func contentBytes(root string, revByType map[string]string) (map[string][]byte, 
 				return nil, err
 			}
 		case artifact.KindSourceMapping:
-			if err := addBoundDescriptor(a.DescriptorFile); err != nil {
-				return nil, err
-			}
 			refs, err := release.ProgramRefs(a.DescriptorFile)
 			if err != nil {
 				return nil, err
 			}
+			// Read each program once: its bytes ship verbatim and its digest binds
+			// into the descriptor, so both derive from the same bytes.
+			programDigests := make(map[string]string, len(refs))
 			for _, ref := range refs {
 				if err := release.CheckProgramRef(ref); err != nil {
 					return nil, err
 				}
-				if err := addVerbatim(filepath.Join(a.Dir, ref)); err != nil {
+				path := filepath.Join(a.Dir, ref)
+				b, err := os.ReadFile(path) //nolint:gosec // ref is validated by CheckProgramRef to be a clean relative path inside the mapping dir
+				if err != nil {
+					return nil, fmt.Errorf("read %s: %w", path, err)
+				}
+				bp, err := release.BundlePath(root, path)
+				if err != nil {
 					return nil, err
 				}
+				if err := put(bp, b); err != nil {
+					return nil, err
+				}
+				programDigests[ref] = digest.Bytes(b)
+			}
+			if err := addBoundDescriptor(a.DescriptorFile, programDigests); err != nil {
+				return nil, err
 			}
 		default:
 			return nil, fmt.Errorf("%s: unknown kind %q", a.Dir, a.Kind)

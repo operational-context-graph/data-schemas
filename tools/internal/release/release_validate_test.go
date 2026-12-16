@@ -15,13 +15,14 @@ func TestBindSelectors_InjectsRevisions(t *testing.T) {
 		"sourceSchema": {"id": "netbox-device"},
 		"programs": {
 			"transformations": [
-				{"targetSchema": {"id": "edge"}}
+				{"targetSchema": {"id": "edge"}, "programRef": "transformation.json"}
 			]
 		}
 	}`)
 	revByType := map[string]string{"netbox-device": "rev-0001", "edge": "rev-0002"}
+	programDigests := map[string]string{"transformation.json": "sha-256:abc"}
 
-	bound, err := BindSelectors(authored, revByType)
+	bound, err := BindSelectors(authored, revByType, programDigests)
 	require.NoError(t, err)
 
 	var doc map[string]any
@@ -33,14 +34,63 @@ func TestBindSelectors_InjectsRevisions(t *testing.T) {
 	assert.Equal(t, "rev-0002", target["revision"], "targetSchema bound to its revision")
 }
 
+// TestBindSelectors_InjectsProgramDigests binds the computed digest into the
+// condition and each transformation program binding, keyed by programRef.
+func TestBindSelectors_InjectsProgramDigests(t *testing.T) {
+	authored := []byte(`{
+		"sourceSchema": {"id": "netbox-device"},
+		"programs": {
+			"condition": {"programRef": "condition.cel"},
+			"transformations": [
+				{"targetSchema": {"id": "edge"}, "programRef": "transformation.json"}
+			]
+		}
+	}`)
+	revByType := map[string]string{"netbox-device": "rev-0001", "edge": "rev-0002"}
+	programDigests := map[string]string{
+		"condition.cel":       "sha-256:cond",
+		"transformation.json": "sha-256:trans",
+	}
+
+	bound, err := BindSelectors(authored, revByType, programDigests)
+	require.NoError(t, err)
+
+	var doc map[string]any
+	require.NoError(t, json.Unmarshal(bound, &doc))
+	programs := doc["programs"].(map[string]any)
+	condition := programs["condition"].(map[string]any)
+	assert.Equal(t, "sha-256:cond", condition["programDigest"], "condition programDigest injected")
+	transformations := programs["transformations"].([]any)
+	transformation := transformations[0].(map[string]any)
+	assert.Equal(t, "sha-256:trans", transformation["programDigest"], "transformation programDigest injected")
+}
+
+// TestBindSelectors_MissingProgramDigest fails when a program binding's
+// programRef has no computed digest.
+func TestBindSelectors_MissingProgramDigest(t *testing.T) {
+	authored := []byte(`{
+		"sourceSchema": {"id": "netbox-device"},
+		"programs": {
+			"transformations": [
+				{"targetSchema": {"id": "edge"}, "programRef": "transformation.json"}
+			]
+		}
+	}`)
+	revByType := map[string]string{"netbox-device": "rev-0001", "edge": "rev-0002"}
+
+	_, err := BindSelectors(authored, revByType, map[string]string{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no computed digest")
+}
+
 // TestBindSelectors_UnresolvedRef fails when a schema reference id is not among
 // the release's schema revisions, so binding cannot resolve it.
 func TestBindSelectors_UnresolvedRef(t *testing.T) {
 	authored := []byte(`{
 		"sourceSchema": {"id": "missing"},
-		"programs": {"transformations": [{"targetSchema": {"id": "edge"}}]}
+		"programs": {"transformations": [{"targetSchema": {"id": "edge"}, "programRef": "transformation.json"}]}
 	}`)
-	_, err := BindSelectors(authored, map[string]string{"edge": "rev-0002"})
+	_, err := BindSelectors(authored, map[string]string{"edge": "rev-0002"}, map[string]string{"transformation.json": "sha-256:abc"})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "does not resolve to a schema revision")
 }

@@ -15,10 +15,8 @@ engine:
 programs:
   condition:
     programRef: condition.cel
-    programDigest: "sha-256:5ec58495c2879e1b782bd1edb95df88b21c4585822386eeb98e564afb64ce8eb"
   transformations:
     - targetSchema:
         id: load-balancer
       cardinality: one
       programRef: transformation.json
-      programDigest: "sha-256:4963551a6a674e1e5e4e6d981590f32259fe2b6eb7693c20f8815e4d7ea094f5"

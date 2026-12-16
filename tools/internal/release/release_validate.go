@@ -9,16 +9,20 @@ import (
 	sourcemapping "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/source-mapping"
 )
 
-// BindSelectors injects the release-resolved revision selector into a source
-// mapping descriptor's sourceSchema and every transformation targetSchema. The
-// authored descriptor carries id only; the released descriptor carries id plus
-// the exact revision the parser requires.
+// BindSelectors injects the release-resolved revision selector and each
+// program's computed digest into a source mapping descriptor. The authored
+// descriptor carries schema ids only and no program digest; the released
+// descriptor carries each id plus the exact revision the parser requires, and
+// each program binding plus the SHA-256 of its program bytes.
 //
 // authoredJSON is the authored descriptor already converted to JSON. revByType
 // maps a schema artifactType (the ref id) to its resolved revision in this
-// release. The returned bytes are the bound descriptor the manifest records as
-// the source mapping payload and the bundle ships as release content.
-func BindSelectors(authoredJSON []byte, revByType map[string]string) ([]byte, error) {
+// release. programDigests maps a programRef to the `sha-256:<hex>` digest of
+// that program's exact bytes, computed by the caller from the shipped bytes, so
+// the injected programDigest equals the program resource digest by
+// construction. The returned bytes are the bound descriptor the manifest records
+// as the source mapping payload and the bundle ships as release content.
+func BindSelectors(authoredJSON []byte, revByType, programDigests map[string]string) ([]byte, error) {
 	var doc map[string]any
 	if err := json.Unmarshal(authoredJSON, &doc); err != nil {
 		return nil, fmt.Errorf("parse descriptor: %w", err)
@@ -28,6 +32,11 @@ func BindSelectors(authoredJSON []byte, revByType map[string]string) ([]byte, er
 		return nil, err
 	}
 	if programs, ok := doc["programs"].(map[string]any); ok {
+		if condition, ok := programs["condition"].(map[string]any); ok {
+			if err := bindProgramDigest(condition, programDigests); err != nil {
+				return nil, fmt.Errorf("condition: %w", err)
+			}
+		}
 		if transformations, ok := programs["transformations"].([]any); ok {
 			for i, raw := range transformations {
 				t, ok := raw.(map[string]any)
@@ -36,6 +45,9 @@ func BindSelectors(authoredJSON []byte, revByType map[string]string) ([]byte, er
 				}
 				if err := bindReference(t, "targetSchema", revByType); err != nil {
 					return nil, err
+				}
+				if err := bindProgramDigest(t, programDigests); err != nil {
+					return nil, fmt.Errorf("transformations[%d]: %w", i, err)
 				}
 			}
 		}
@@ -46,6 +58,22 @@ func BindSelectors(authoredJSON []byte, revByType map[string]string) ([]byte, er
 		return nil, fmt.Errorf("marshal bound descriptor: %w", err)
 	}
 	return out, nil
+}
+
+// bindProgramDigest sets a program binding's programDigest from programDigests,
+// keyed on the binding's programRef. The digest is derived from the shipped
+// program bytes, so the authored descriptor omits it.
+func bindProgramDigest(binding map[string]any, programDigests map[string]string) error {
+	ref, ok := binding["programRef"].(string)
+	if !ok || ref == "" {
+		return fmt.Errorf("programRef is missing")
+	}
+	dig, ok := programDigests[ref]
+	if !ok {
+		return fmt.Errorf("programRef %q has no computed digest", ref)
+	}
+	binding["programDigest"] = dig
+	return nil
 }
 
 // bindReference sets ref.revision from revByType, keyed on ref.id.

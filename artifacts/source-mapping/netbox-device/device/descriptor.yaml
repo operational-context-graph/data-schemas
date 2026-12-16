@@ -3,8 +3,8 @@
 # Applies to F5 hardware. Conforms to Source Mapping Descriptor v0.1.0
 # (docs/source-mapping-descriptor-v0.1.0.md). Authoring form: schema references
 # carry id only; the release binds the revision/version selector. programRef is a
-# resource name; by the authoring rule it equals the on-disk program filename.
-# programDigest values are the SHA-256 of the exact program bytes.
+# resource name; by the authoring rule it equals the on-disk program filename. The
+# release derives each program's digest from the program bytes.
 $schema: "https://operational-context-graph.dev/meta/source-mapping-descriptor"
 formatVersion: "0.1.0"
 id: device
@@ -17,10 +17,8 @@ engine:
 programs:
   condition:
     programRef: condition.cel
-    programDigest: "sha-256:cd5931ca09bf2469bc2b359caca357d6fd443eb8caa5e7bfeec8ef34a4e37ae9"
   transformations:
     - targetSchema:
         id: device
       cardinality: one
       programRef: transformation.json
-      programDigest: "sha-256:42d47b3a1d97cb7bdeaca87931f9b903961aa43710f0d3f8fb1e25211ec766cf"

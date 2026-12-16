@@ -23,17 +23,6 @@ Task steps for adding or changing an artifact. For the field-level formats see
 Edit one working file per artifact in place. Do not name or create revisions; the release
 tooling mints them (see [architecture.md](architecture.md#revisions-and-the-release-chain)).
 
-## After editing a program file
-
-A source mapping binds each program by a `programDigest`. Recompute and update it:
-
-```sh
-shasum -a 256 transformation.json
-```
-
-Write the value in the descriptor as `sha-256:<hex>`. The validator recomputes the digest
-and fails the check when it does not match.
-
 ## Do not commit generated JSON
 
 The converter writes JSON to `gen/`, which Git ignores. Do not commit it.

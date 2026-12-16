@@ -16,10 +16,8 @@ engine:
 programs:
   condition:
     programRef: condition.cel
-    programDigest: "sha-256:c7c4496f48bf7cc658be6395c28ba6f9f90242b270d0ae2d866d79e11e1afc7c"
   transformations:
     - targetSchema:
         id: edge
       cardinality: one
       programRef: transformation.json
-      programDigest: "sha-256:0ce86b7a1bbe2188b5239182597d47e1ce59db36f4817c1ee4a2bb627d78dc01"

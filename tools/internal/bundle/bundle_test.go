@@ -270,8 +270,14 @@ func TestBuild_SourceMappingPayloadIsBound(t *testing.T) {
 				Revision string `json:"revision"`
 			} `json:"sourceSchema"`
 			Programs struct {
+				Condition *struct {
+					ProgramRef    string `json:"programRef"`
+					ProgramDigest string `json:"programDigest"`
+				} `json:"condition"`
 				Transformations []struct {
-					TargetSchema struct {
+					ProgramRef    string `json:"programRef"`
+					ProgramDigest string `json:"programDigest"`
+					TargetSchema  struct {
 						Revision string `json:"revision"`
 					} `json:"targetSchema"`
 				} `json:"transformations"`
@@ -282,6 +288,29 @@ func TestBuild_SourceMappingPayloadIsBound(t *testing.T) {
 		require.NotEmpty(t, doc.Programs.Transformations)
 		for _, tr := range doc.Programs.Transformations {
 			assert.NotEmpty(t, tr.TargetSchema.Revision, "%s targetSchema revision bound", a.ArtifactType)
+		}
+
+		// The bundle derives each programDigest from the shipped program bytes; the
+		// author does not hand-enter it. Recompute it from the shipped program file
+		// at the resource bundlePath and confirm the descriptor matches.
+		digestOf := func(ref string) string {
+			for _, r := range a.Resources {
+				if r.Name == ref {
+					pb := readFile(t, filepath.Join(res.ContentDir, filepath.FromSlash(r.BundlePath)))
+					s := sha256.Sum256(pb)
+					return "sha-256:" + hex.EncodeToString(s[:])
+				}
+			}
+			t.Fatalf("%s: no resource for programRef %q", a.ArtifactType, ref)
+			return ""
+		}
+		if doc.Programs.Condition != nil {
+			assert.Equal(t, digestOf(doc.Programs.Condition.ProgramRef), doc.Programs.Condition.ProgramDigest,
+				"%s condition programDigest derived from shipped bytes", a.ArtifactType)
+		}
+		for _, tr := range doc.Programs.Transformations {
+			assert.Equal(t, digestOf(tr.ProgramRef), tr.ProgramDigest,
+				"%s transformation programDigest derived from shipped bytes", a.ArtifactType)
 		}
 
 		// The manifest payload descriptor commits to those exact bound bytes.

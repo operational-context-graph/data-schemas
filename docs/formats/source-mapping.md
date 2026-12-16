@@ -56,9 +56,9 @@ A mapping's identity is the pair `(sourceSchema.id, id)`. The `id` is the target
 short name, not a composite string. Tooling reads the two parts as discrete fields and
 does not split a combined id.
 
-Each transformation binding carries `targetSchema`, `cardinality` (`one` or `many`),
-`programRef`, and `programDigest`. A condition binding carries only `programRef` and
-`programDigest`.
+Each transformation binding carries `targetSchema`, `cardinality` (`one` or `many`), and
+`programRef`. A condition binding carries only `programRef`. The release derives each
+program's digest; an author does not write it.
 
 ### Schema references and the authoring form
 
@@ -75,9 +75,9 @@ release exists.
 `programRef` is a manifest-local resource name, not a file path. By the authoring rule the
 resource name equals the on-disk program filename within the mapping directory, so
 `condition.cel` and `transformation.json` are both the filename and the resource name.
-The release step records each program as a resource with role `program`. `programDigest`
-is the SHA-256 of the exact program bytes, written as `sha-256:<hex>`; the validator
-recomputes and compares it.
+The release step records each program as a resource with role `program`. The release
+derives each program's digest from the program bytes and binds it into the released
+descriptor as `programDigest`, written as `sha-256:<hex>`. The author omits it.
 
 A transformation MUST target a canonical schema (entity or edge).
 It MUST NOT target a source-record schema.

@@ -74,7 +74,7 @@ The stages, in detail:
 | --- | --- |
 | **Author** | Edit one YAML file per artifact. Identity is derived, never authored: `kind` from the file, `artifactType` from `$id`, `schemaClass` from `x-schema-class`, stores from `x-store`. |
 | **convert** | YAML to deterministic JSON (`go.yaml.in/yaml/v3`). Rejects disallowed YAML first: anchors, aliases, merge keys, explicit tags, non-string keys. |
-| **validate** | JSON Schema 2020-12 (`santhosh-tekuri/jsonschema/v6`), JSON-LD context (`piprate/json-gold`), and source mapping (descriptor + `programDigest`). |
+| **validate** | JSON Schema 2020-12 (`santhosh-tekuri/jsonschema/v6`) for schema payloads, and JSON-LD context (`piprate/json-gold`) with `x-describes` resolution for context payloads. Source mapping descriptors are validated at release time. |
 | **bundle** | Publisher mints the full v0.1.0 manifest: `artifactRevision` is an opaque ULID carried by the committed ledger `releases/revisions.json` (minted on change, reused while unchanged), plus `canonicalUri`, `createdUnderSchemaVersion`, and `storageCatalog` from `x-store`. Writes the JCS manifest, the `release-content/` tree (one file per `bundlePath`), and `component-constructor.yaml`, then `ocm add component-version` (two resources: manifest `File/v1` + content `Dir/v1` TAR). |
 | **sign + verify** | `jsonNormalisationV4alpha1` descriptor normalization. |
 | **publish** | `ocm transfer` to GHCR. Component version equals the manifest `schemaVersion`. |
