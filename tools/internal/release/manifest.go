@@ -180,9 +180,18 @@ func BuildManifest(in Input, opts ManifestOptions) (Manifest, error) {
 			contextRev[a.ArtifactType] = rev
 		}
 		uri = append(uri, URICatalogEntry{URI: canonical, ArtifactRevision: rev})
+		// The payload document identifier ($id) is a resolvable URI the format
+		// requires in the catalog, alongside the canonicalUri. Only schema payloads
+		// carry an absolute $id; contexts resolve through @context, not a catalog key.
+		if a.DocumentID != "" && a.DocumentID != canonical {
+			uri = append(uri, URICatalogEntry{URI: a.DocumentID, ArtifactRevision: rev})
+		}
 	}
 
-	bindings := buildBindings(in, schemaRev, contextRev)
+	bindings, err := buildBindings(in, schemaRev, contextRev)
+	if err != nil {
+		return Manifest{}, err
+	}
 
 	sort.Slice(arts, func(i, j int) bool {
 		if arts[i].Kind != arts[j].Kind {
@@ -261,18 +270,25 @@ func resolveDeps(deps []Dependency, revByKey map[string]string) ([]ManifestDepen
 // are derived from the artifact identities available: a context named for a
 // schema binds to that schema. This mirrors the authored x-describes rule
 // (context artifactType == the schema it annotates).
-func buildBindings(in Input, schemaRev, contextRev map[string]string) []SchemaContextBind {
+//
+// A context whose target schema is not selected in this release is a release
+// closure error: the context would ship without a binding and reference a schema
+// absent from the release. It returns an error rather than silently dropping the
+// binding.
+func buildBindings(in Input, schemaRev, contextRev map[string]string) ([]SchemaContextBind, error) {
 	var out []SchemaContextBind
 	for ctxType, cRev := range contextRev {
-		if sRev, ok := schemaRev[ctxType]; ok {
-			out = append(out, SchemaContextBind{
-				SchemaRevision:   sRev,
-				ContextRevisions: []string{cRev},
-			})
+		sRev, ok := schemaRev[ctxType]
+		if !ok {
+			return nil, fmt.Errorf("context %q describes a schema that is not selected in this release", ctxType)
 		}
+		out = append(out, SchemaContextBind{
+			SchemaRevision:   sRev,
+			ContextRevisions: []string{cRev},
+		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].SchemaRevision < out[j].SchemaRevision })
-	return out
+	return out, nil
 }
 
 // JCS serializes the manifest with RFC 8785 canonicalization (sorted object

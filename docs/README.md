@@ -32,3 +32,4 @@ Background, for understanding why.
 | --- | --- |
 | [`architecture.md`](architecture.md) | The end-to-end flow, the code flow (where each check runs), the revision model, and the release chain. |
 | [`model-decisions.md`](model-decisions.md) | The modeling decisions behind the canonical artifacts. |
+| [`schema-artifacts-adoption-requests.md`](schema-artifacts-adoption-requests.md) | Changes requested of the Schema Registry's `schema-artifacts` package (authoring-time descriptor validation, producer-side serialization). |

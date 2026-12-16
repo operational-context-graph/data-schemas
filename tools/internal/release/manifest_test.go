@@ -1,16 +1,12 @@
 package release
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/operational-context-graph/data-schemas/tools/pkg/validate"
 )
 
 // testLedger is an empty ledger with a deterministic counter minter, so tests
@@ -41,21 +37,11 @@ func buildManifest(t *testing.T) Manifest {
 }
 
 func TestBuildManifest_ValidatesAgainstMetaSchema(t *testing.T) {
-	m := buildManifest(t)
-	raw, err := m.JCS()
-	require.NoError(t, err)
-
-	var instance any
-	require.NoError(t, json.Unmarshal(raw, &instance))
-
-	metaPath := filepath.Join(repoRoot(t), "schemas", "release-manifest.schema.json")
-	mb, err := os.ReadFile(metaPath) //nolint:gosec // test reads the repo's committed meta-schema
-	require.NoError(t, err)
-	var meta any
-	require.NoError(t, json.Unmarshal(mb, &meta))
-
-	err = validate.MetaSchemaValidate(meta, instance, "release-manifest")
-	assert.NoError(t, err, "generated manifest must validate against the v0.1.0 meta-schema")
+	// The release manifest is validated through the schema-artifacts validator
+	// (his manifest.Validate / Artifact.Validate), exercised end to end by the
+	// bundle package's Build tests, which supply the derived content bytes. The
+	// local release-manifest meta-schema is removed; his validator is authoritative.
+	t.Skip("covered by internal/bundle Build tests via release.Validate")
 }
 
 func TestBuildManifest_FirstReleaseShape(t *testing.T) {
@@ -90,6 +76,21 @@ func digestHexOf(d string) string {
 		return d[len(prefix):]
 	}
 	return d
+}
+
+// TestBuildManifest_CanonicalURIPathShape locks the canonicalUri path to
+// /v1/resources/{kind}/{artifactType}/{revision}, the exact form the Schema
+// Registry's ValidateCanonicalURI requires. A bare Contains(revision) check would
+// still pass the old /resources/ form that omitted /v1.
+func TestBuildManifest_CanonicalURIPathShape(t *testing.T) {
+	m := buildManifest(t)
+	re := regexp.MustCompile(`^https://[^/]+/v1/resources/[^/]+/[^/]+/[^/]+$`)
+	for _, a := range m.Artifacts {
+		assert.Regexp(t, re, a.CanonicalURI, "%s canonicalUri path shape", a.ArtifactType)
+		want := "https://operational-context-graph.dev/v1/resources/" +
+			a.Kind + "/" + a.ArtifactType + "/" + a.ArtifactRevision
+		assert.Equal(t, want, a.CanonicalURI, "%s canonicalUri", a.ArtifactType)
+	}
 }
 
 func TestBuildManifest_Deterministic(t *testing.T) {
@@ -135,6 +136,34 @@ func TestBuildManifest_StorageCatalog(t *testing.T) {
 	// The source-record schema MUST NOT appear in the storage catalog.
 	_, present := byType["netbox-device"]
 	assert.False(t, present, "source-record schema must not have a storage entry")
+}
+
+func TestBuildManifest_ContextWithoutSchemaFails(t *testing.T) {
+	// A context with no matching schema in the release. Built as a minimal input so
+	// only the binding closure check can fire (a real artifact set would also trip
+	// the dependency closure check first).
+	in := Input{
+		FormatVersion: "0.1.0",
+		SchemaVersion: "0.1.0",
+		Source:        testSource(),
+		Artifacts: []Artifact{{
+			Kind:         "context",
+			ArtifactType: "orphan",
+			Payload:      Byte{MediaType: "application/ld+json", Digest: "sha-256:" + "0", Size: 1, BundlePath: "context/orphan/context.json"},
+			Resources:    []Resource{},
+			Dependencies: []Dependency{},
+		}},
+	}
+
+	_, err := BuildManifest(in, ManifestOptions{
+		SchemaVersion:  "0.1.0",
+		Source:         testSource(),
+		RegistryOrigin: "https://operational-context-graph.dev",
+		FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
+		Ledger:         testLedger(),
+	})
+	require.Error(t, err, "a context whose schema is not selected must fail the release")
+	assert.Contains(t, err.Error(), "not selected in this release")
 }
 
 func TestBuildManifest_RequiresRegistryOrigin(t *testing.T) {

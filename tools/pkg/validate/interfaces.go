@@ -1,12 +1,15 @@
 // Package validate checks each artifact against its format rules.
 //
-// The three validator interfaces are the seam for the Schema Registry's
-// schema-artifacts Go package:
+// The payload validators are the seam for the Schema Registry's schema-artifacts
+// Go package:
 //
-//   - SchemaValidator    -> artifact.ValidatePayloadFormat (JSON Schema): adopted.
-//   - ContextValidator   -> artifact.ValidatePayloadFormat (JSON-LD context): adopted.
-//   - DescriptorValidator -> sourcemapping.Validate: our own Go at authoring time;
-//     the schema-artifacts parser runs at release time, after selector binding.
+//   - SchemaValidator  -> artifact.ValidatePayloadFormat (JSON Schema): adopted.
+//   - ContextValidator -> artifact.ValidatePayloadFormat (JSON-LD context): adopted.
+//
+// Source-mapping descriptors are validated at release time (internal/release.Validate)
+// through the schema-artifacts source-mapping validator, which requires the revision
+// selectors a release binds. Authoring time has no revisions, so it does not validate
+// descriptors.
 //
 // All checks run offline. No validator fetches a remote schema or context.
 package validate
@@ -22,22 +25,4 @@ type SchemaValidator interface {
 type ContextValidator interface {
 	// ValidateContext reports whether doc is a valid JSON-LD context.
 	ValidateContext(doc any) error
-}
-
-// DescriptorValidator validates a source mapping directory.
-type DescriptorValidator interface {
-	// ValidateDescriptor validates the descriptor and its program digests, and
-	// resolves its schema references against known.
-	ValidateDescriptor(dir string, known KnownArtifacts) error
-}
-
-// KnownArtifacts is the set of artifact ids a descriptor may reference,
-// grouped by what the reference must resolve to.
-type KnownArtifacts struct {
-	// SourceSchemas holds source-record schema ids (artifactType values).
-	SourceSchemas map[string]bool
-	// TargetSchemas holds canonical schema ids a transformation may target.
-	TargetSchemas map[string]bool
-	// SchemaIDs holds every schema's $id, for resolving a context's x-describes.
-	SchemaIDs map[string]bool
 }

@@ -244,12 +244,12 @@ flowchart TB
 flowchart TD
     A["author edits YAML"]
 
-    subgraph AUTH["Authoring / PR time — validate subcommand (CI gate)"]
+    subgraph AUTH["Authoring / PR time — validate subcommand (PR gate)"]
         direction TB
         V0["convert YAML to JSON (convert + yamlfeatures)"]
         V1{"artifact kind?"}
         VS["schema / context:<br/>schema-artifacts artifact.ValidatePayloadFormat"]
-        VD["source-mapping descriptor:<br/>authoring-tool Go (meta-schema + programDigest)"]
+        VD["source-mapping descriptor:<br/>not validated here — needs release revisions"]
         V0 --> V1
         V1 -- schema/context --> VS
         V1 -- source-mapping --> VD
@@ -258,25 +258,26 @@ flowchart TD
     subgraph RELEASE["Release time — bundle subcommand"]
         direction TB
         R0["release.Build: discover + convert + digests"]
-        R1["BuildManifest: mint/reuse ULID via ledger,<br/>set previousRelease, canonicalUri"]
-        R2["ValidateDescriptors: bind ledger revision onto<br/>each schema ref, then schema-artifacts sourcemapping.Validate"]
-        R3["JCS manifest + release-content tree + constructor"]
-        R4["record release in ledger (commit revisions.json)"]
-        R0 --> R1 --> R2 --> R3 --> R4
+        R1["BuildManifest: mint/reuse ULID via ledger,<br/>set previousRelease, canonicalUri, $id catalog"]
+        R2["bind ledger revision onto each source-mapping<br/>descriptor; record bound payload"]
+        R3["release.Validate: artifact.Artifact.Validate +<br/>sourcemapping.ValidateRelease (+ manifest.Validate, initial)"]
+        R4["JCS manifest + release-content tree + constructor"]
+        R5["record release in ledger (commit revisions.json)"]
+        R0 --> R1 --> R2 --> R3 --> R4 --> R5
     end
 
     OCM["ocm add / sign / publish to GHCR"]
 
     A --> AUTH
     AUTH --> RELEASE
-    R4 --> OCM
+    R5 --> OCM
 
     classDef local fill:#e8f0fe,stroke:#4285f4;
     classDef ext fill:#e6f4ea,stroke:#188038;
     classDef out fill:#f1f3f4,stroke:#9aa0a6,stroke-dasharray: 4 3;
-    class V0,VD,R0,R1,R2,R3,R4 local;
-    class VS ext;
-    class OCM out;
+    class V0,R0,R1,R2,R4,R5 local;
+    class VS,R3 ext;
+    class VD,OCM out;
 ```
 
 The map, in words:
@@ -285,18 +286,18 @@ The map, in words:
 | --- | --- | --- | --- |
 | YAML to JSON + allowed-YAML gate | authoring + release | data-schemas | `pkg/convert`, `pkg/yamlfeatures` |
 | Schema / context payload format | authoring (PR gate) | schema-artifacts | `artifact.ValidatePayloadFormat` via `pkg/validate` adapter |
-| Descriptor structure + programs | authoring (PR gate) | data-schemas | `pkg/validate` (meta-schema + `programDigest`) |
+| Source-mapping descriptor | release only | schema-artifacts | not validated at authoring time; the authoring form carries `id` only, and `sourcemapping.ValidateRelease` needs the revision selectors a release binds |
 | Identity discovery (kind/type/class) | authoring + release | data-schemas | `pkg/artifact` |
 | Manifest + ULID revisions + chain | release | data-schemas | `internal/release` (+ ledger) |
-| Descriptor validation, release form | release | schema-artifacts | `internal/release.ValidateDescriptors` → `sourcemapping.Validate` |
+| Release validation | release | schema-artifacts | `internal/release.Validate` → `artifact.Artifact.Validate`, `sourcemapping.ValidateRelease`, `manifest.Validate` (initial release) |
 | CTF bundle assembly | release | data-schemas | `internal/bundle` |
 | Component build / sign / push | release | `ocm` CLI | `Makefile` / CI, out of this binary |
 
-Why the descriptor is validated twice, differently: at authoring time the authoring tool's
-own Go checks the authored form (schema references carry `id` only), because an author
-cannot know a release revision yet. At release time the ledger binds an exact revision to
-every reference, which is the form `sourcemapping.Validate` requires, so it runs then
-against the released form.
+Why the descriptor is validated only at release time: `sourcemapping.ValidateRelease`
+requires each schema reference to carry an exact revision selector. An author cannot know
+a release revision, so the authoring form carries `id` only and is not validated against
+that parser. At release time the ledger binds an exact revision to every reference,
+producing the form the parser requires, so descriptor validation runs then.
 
 ## Source mapping structure
 
@@ -308,7 +309,7 @@ flowchart TD
     D -.references.-> SS["source-record schema"]
     TP -.targets.-> CS["canonical schema (entity/edge)"]
 
-    note["One source schema can have many mappings,<br/>each with a condition. The registry exposes all<br/>candidates; the engine (#366) evaluates conditions<br/>and runs transformations at runtime."]
+    note["One source schema can have many mappings,<br/>each with a condition. The registry exposes all<br/>candidates; the runtime engine evaluates conditions<br/>and runs transformations at runtime."]
 ```
 
 ## Where the pieces are defined

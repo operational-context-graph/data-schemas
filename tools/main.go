@@ -57,7 +57,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `usage:
   tool convert <file.yaml>
-  tool validate [--schemas <dir>] [artifactsDir]   (flags before the dir; default ../artifacts)
+  tool validate [artifactsDir]                     (default ../artifacts)
   tool generate [--out <dir>] [artifactsDir]       (flags before the dir; default ../artifacts -> ../gen)
   tool release --schema-version <semver> [--out <dir>] [--repository <uri>] [--commit <sha>] [artifactsDir]
   tool bundle --schema-version <semver> [--out <dir>] [--repository <uri>] [--commit <sha>] [--registry-origin <uri>] [--component <name>] [--provider <name>] [--ledger <path>] [artifactsDir]
@@ -80,7 +80,6 @@ func runConvert(args []string) int {
 
 func runValidate(args []string) int {
 	fs := flag.NewFlagSet("validate", flag.ContinueOnError)
-	schemasFlag := fs.String("schemas", "", "directory of meta-schemas (default: a schemas/ sibling of the artifacts dir)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -90,17 +89,7 @@ func runValidate(args []string) int {
 		return 2
 	}
 
-	schemasDir := *schemasFlag
-	if schemasDir == "" {
-		schemasDir = defaultSchemasDir(root)
-	}
-	if info, err := os.Stat(schemasDir); err != nil || !info.IsDir() {
-		fmt.Fprintf(os.Stderr, "schemas directory not found: %s\n", schemasDir)
-		fmt.Fprintln(os.Stderr, "pass --schemas <dir> to set it explicitly")
-		return 2
-	}
-
-	errs := validate.Tree(root, schemasDir)
+	errs := validate.Tree(root)
 	if len(errs) > 0 {
 		for _, e := range errs {
 			fmt.Fprintln(os.Stderr, "FAIL:", e)
@@ -276,12 +265,6 @@ func gitOutput(dir string, args ...string) string {
 		return ""
 	}
 	return strings.TrimSpace(string(out))
-}
-
-// defaultSchemasDir locates the schemas/ directory as a sibling of the
-// artifacts directory.
-func defaultSchemasDir(artifactsDir string) string {
-	return filepath.Join(filepath.Dir(filepath.Clean(artifactsDir)), "schemas")
 }
 
 // positionalDir returns the single optional positional artifacts directory from

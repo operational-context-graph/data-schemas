@@ -21,5 +21,7 @@ mints a revision from the final bytes when it builds a release. Revisions are re
 
 ## Reference
 
-The structure and formats are defined in the Schema Authoring Environment design document in the OCG documentation
-repository. This directory structure is the first iteration and holds no artifacts yet.
+Each artifact kind's structure and required fields are documented in
+[`../docs/formats/`](../docs/formats/). The Schema Registry defines the authoritative
+Schema Release Manifest and Source Mapping Descriptor formats through its
+`schema-artifacts` package; artifact validation runs through that package.

@@ -6,7 +6,8 @@ name: Schema Release
 
 # Build, sign, and push the OCM CTF bundle to GHCR. Triggered by a vX.Y.Z tag or
 # a manual dispatch. The authoring task ends at the push; the Schema Registry
-# importer pulls the signed component from GHCR.
+# importer pulls the signed OCM component version (the OCM packaging unit the
+# importer consumes) from GHCR.
 on:
   push:
     tags: ["v*.*.*"]

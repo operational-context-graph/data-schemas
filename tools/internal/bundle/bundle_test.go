@@ -250,6 +250,49 @@ func TestBuild_WritesLedgerWithULIDRevisions(t *testing.T) {
 	}
 }
 
+func TestBuild_SourceMappingPayloadIsBound(t *testing.T) {
+	out := t.TempDir()
+	res := buildInto(t, out)
+	m := readManifest(t, res.ManifestPath)
+
+	mappings := 0
+	for _, a := range m.Artifacts {
+		if a.Kind != "source-mapping" {
+			continue
+		}
+		mappings++
+
+		// The shipped descriptor is the selector-bound form: sourceSchema and every
+		// transformation targetSchema carry a revision.
+		b := readFile(t, filepath.Join(res.ContentDir, filepath.FromSlash(a.Payload.BundlePath)))
+		var doc struct {
+			SourceSchema struct {
+				Revision string `json:"revision"`
+			} `json:"sourceSchema"`
+			Programs struct {
+				Transformations []struct {
+					TargetSchema struct {
+						Revision string `json:"revision"`
+					} `json:"targetSchema"`
+				} `json:"transformations"`
+			} `json:"programs"`
+		}
+		require.NoError(t, json.Unmarshal(b, &doc))
+		assert.NotEmpty(t, doc.SourceSchema.Revision, "%s sourceSchema revision bound", a.ArtifactType)
+		require.NotEmpty(t, doc.Programs.Transformations)
+		for _, tr := range doc.Programs.Transformations {
+			assert.NotEmpty(t, tr.TargetSchema.Revision, "%s targetSchema revision bound", a.ArtifactType)
+		}
+
+		// The manifest payload descriptor commits to those exact bound bytes.
+		sum := sha256.Sum256(b)
+		assert.Equal(t, "sha-256:"+hex.EncodeToString(sum[:]), a.Payload.Digest,
+			"%s payload digest commits to the bound descriptor", a.ArtifactType)
+		assert.Equal(t, int64(len(b)), a.Payload.Size)
+	}
+	require.Positive(t, mappings, "the manifest must contain source mappings")
+}
+
 func TestCheckRelPath(t *testing.T) {
 	bad := []string{"", "/abs/path", "a/../b", "./a", "a//b", `a\b`, ".."}
 	for _, p := range bad {

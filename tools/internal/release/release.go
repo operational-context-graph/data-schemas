@@ -60,6 +60,7 @@ type Artifact struct {
 	Kind         string       `json:"kind"`
 	ArtifactType string       `json:"artifactType"`
 	SchemaClass  string       `json:"schemaClass,omitempty"`
+	DocumentID   string       `json:"documentId,omitempty"` // schema kind only: the payload $id, cataloged alongside canonicalUri
 	Stores       []string     `json:"stores,omitempty"`
 	Payload      Byte         `json:"payload"`
 	Resources    []Resource   `json:"resources"`

@@ -40,6 +40,7 @@ func buildSchemaEntry(a artifact.Artifact, root string) (Artifact, error) {
 		Kind:         string(a.Kind),
 		ArtifactType: a.Meta.ArtifactType,
 		SchemaClass:  a.Meta.SchemaClass,
+		DocumentID:   a.Meta.ID,
 		Stores:       a.Meta.Stores,
 		Payload:      payload,
 		Resources:    []Resource{},

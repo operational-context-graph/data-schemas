@@ -23,10 +23,6 @@ import (
 	"github.com/operational-context-graph/data-schemas/tools/pkg/artifact"
 	"github.com/operational-context-graph/data-schemas/tools/pkg/convert"
 	"github.com/operational-context-graph/data-schemas/tools/pkg/digest"
-
-	manifestpkg "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/manifest"
-
-	yaml "go.yaml.in/yaml/v3"
 )
 
 const (
@@ -100,22 +96,35 @@ func Build(opts Options) (Result, error) {
 		return Result{}, err
 	}
 
-	// Release-time descriptor validation via the schema-artifacts parser. The
-	// manifest has now bound an exact revision to every artifact, so each schema
-	// reference can carry the revision selector the parser requires.
-	if err = release.ValidateDescriptors(manifest, opts.Root); err != nil {
-		return Result{}, fmt.Errorf("descriptor validation: %w", err)
-	}
-
-	manifestJCS, err := manifest.JCS()
+	// Re-derive the exact bytes for every bundlePath. The map is the content the
+	// manifest descriptors commit to; the manifest is the authority on which
+	// paths must exist and their digest/size. Source-mapping descriptors are bound
+	// to the release's resolved revisions here, so the bytes carry the selector the
+	// schema-artifacts parser requires; the manifest payload descriptor is then
+	// pointed at these exact bound bytes.
+	content, err := contentBytes(opts.Root, release.SchemaRevisions(manifest))
 	if err != nil {
 		return Result{}, err
 	}
 
-	// Re-derive the exact bytes for every bundlePath. The map is the content the
-	// manifest descriptors commit to; the manifest is the authority on which
-	// paths must exist and their digest/size.
-	content, err := contentBytes(opts.Root)
+	// Record each source-mapping payload descriptor against the bound bytes the
+	// bundle ships, so the manifest payload digest equals the content digest by
+	// construction and the manifest round-trips through the schema-artifacts
+	// validator.
+	if err = bindMappingPayloads(&manifest, content); err != nil {
+		return Result{}, err
+	}
+
+	// Release-time validation via the schema-artifacts validators: every artifact's
+	// identity, canonicalUri, and byte integrity, and every source mapping's
+	// resolution against the selected schemas. An initial release also validates the
+	// full manifest closure. The content map supplies the exact bytes behind every
+	// descriptor.
+	if err = release.Validate(manifest, opts.RegistryOrigin, content); err != nil {
+		return Result{}, fmt.Errorf("release validation: %w", err)
+	}
+
+	manifestJCS, err := manifest.JCS()
 	if err != nil {
 		return Result{}, err
 	}
@@ -176,6 +185,28 @@ func Build(opts Options) (Result, error) {
 		LedgerPath:      opts.LedgerPath,
 		Files:           files,
 	}, nil
+}
+
+// bindMappingPayloads points every source-mapping payload descriptor at the bound
+// descriptor bytes the content map holds. BuildManifest records the authored
+// payload (the ledger change-detector keys on authored content), but the shipped
+// and validated payload is the selector-bound descriptor. The digest and size are
+// recomputed from the bound bytes, so the manifest payload digest equals the
+// content digest and the manifest round-trips through the schema-artifacts parser.
+func bindMappingPayloads(m *release.Manifest, content map[string][]byte) error {
+	for i := range m.Artifacts {
+		a := &m.Artifacts[i]
+		if a.Kind != string(artifact.KindSourceMapping) {
+			continue
+		}
+		bound, ok := content[a.Payload.BundlePath]
+		if !ok {
+			return fmt.Errorf("no bound content for source-mapping payload bundlePath %q", a.Payload.BundlePath)
+		}
+		a.Payload.Digest = digest.Bytes(bound)
+		a.Payload.Size = int64(len(bound))
+	}
+	return nil
 }
 
 // writeContent writes each manifest payload and resource at its bundlePath under
@@ -243,12 +274,14 @@ func writeContent(m release.Manifest, content map[string][]byte, contentDir stri
 
 // contentBytes re-derives the exact bytes for every artifact file, keyed by the
 // bundlePath the release builder assigns (via release.BundlePath, the shared
-// definition). A schema/context payload and a descriptor are converted
-// YAML->JSON; a program file is read verbatim, because the digest commits to its
-// exact bytes. Program files come from the descriptor's programRefs
-// (release.ProgramRefs), the same source the manifest resources use, so the
-// content and the manifest never diverge.
-func contentBytes(root string) (map[string][]byte, error) {
+// definition). A schema/context payload is converted YAML->JSON; a source-mapping
+// descriptor is converted YAML->JSON and then bound to revByType (the release's
+// schema revisions), so the shipped descriptor carries the revision selector the
+// schema-artifacts parser requires; a program file is read verbatim, because the
+// digest commits to its exact bytes. Program files come from the descriptor's
+// programRefs (release.ProgramRefs), the same source the manifest resources use,
+// so the content and the manifest never diverge.
+func contentBytes(root string, revByType map[string]string) (map[string][]byte, error) {
 	arts, err := artifact.Discover(root)
 	if err != nil {
 		return nil, fmt.Errorf("discover artifacts: %w", err)
@@ -273,6 +306,21 @@ func contentBytes(root string) (map[string][]byte, error) {
 		}
 		return put(bp, b)
 	}
+	addBoundDescriptor := func(yamlPath string) error {
+		b, err := convert.File(yamlPath)
+		if err != nil {
+			return err
+		}
+		bound, err := release.BindSelectors(b, revByType)
+		if err != nil {
+			return err
+		}
+		bp, err := release.BundlePath(root, release.ReplaceExt(yamlPath, ".json"))
+		if err != nil {
+			return err
+		}
+		return put(bp, bound)
+	}
 	addVerbatim := func(path string) error {
 		b, err := os.ReadFile(path) //nolint:gosec // path is a program file inside a discovered mapping directory
 		if err != nil {
@@ -292,7 +340,7 @@ func contentBytes(root string) (map[string][]byte, error) {
 				return nil, err
 			}
 		case artifact.KindSourceMapping:
-			if err := addConverted(a.DescriptorFile); err != nil {
+			if err := addBoundDescriptor(a.DescriptorFile); err != nil {
 				return nil, err
 			}
 			refs, err := release.ProgramRefs(a.DescriptorFile)
@@ -334,82 +382,4 @@ func checkRelPath(p string) error {
 		}
 	}
 	return nil
-}
-
-// constructorDoc is the OCM component constructor. It carries exactly the two
-// resources the Schema Release Importer profile requires: the manifest via
-// File/v1 and the release content via Dir/v1. The version is the literal
-// ${VERSION}, resolved by ocm at `add component-version` time.
-type constructorDoc struct {
-	Components []constructorComponent `yaml:"components"`
-}
-
-type constructorComponent struct {
-	Name      string                `yaml:"name"`
-	Version   string                `yaml:"version"`
-	Provider  constructorProvider   `yaml:"provider"`
-	Resources []constructorResource `yaml:"resources"`
-}
-
-type constructorProvider struct {
-	Name string `yaml:"name"`
-}
-
-type constructorResource struct {
-	Name  string           `yaml:"name"`
-	Type  string           `yaml:"type"`
-	Input constructorInput `yaml:"input"`
-}
-
-// constructorInput is a File/v1 or Dir/v1 input. The Dir/v1 fields are pointers
-// so File/v1 omits them.
-type constructorInput struct {
-	Type         string `yaml:"type"`
-	Path         string `yaml:"path"`
-	MediaType    string `yaml:"mediaType"`
-	Compress     *bool  `yaml:"compress,omitempty"`
-	Reproducible *bool  `yaml:"reproducible,omitempty"`
-	PreserveDir  *bool  `yaml:"preserveDir,omitempty"`
-}
-
-// constructorYAML renders the component-constructor.yaml. The content input uses
-// compress:false, reproducible:true, preserveDir:false, exactly as the SDD
-// publication constructor and OCM profile require.
-func constructorYAML(opts Options) ([]byte, error) {
-	no, yes := false, true
-	doc := constructorDoc{
-		Components: []constructorComponent{{
-			Name:     opts.Component,
-			Version:  "${VERSION}",
-			Provider: constructorProvider{Name: opts.Provider},
-			Resources: []constructorResource{
-				{
-					Name: "schema-release-manifest",
-					Type: "blob",
-					Input: constructorInput{
-						Type:      "File/v1",
-						Path:      "./" + manifestFileName,
-						MediaType: manifestpkg.MediaType,
-					},
-				},
-				{
-					Name: "schema-release-content",
-					Type: "directoryTree",
-					Input: constructorInput{
-						Type:         "Dir/v1",
-						Path:         "./" + contentDirName,
-						MediaType:    "application/x-tar",
-						Compress:     &no,
-						Reproducible: &yes,
-						PreserveDir:  &no,
-					},
-				},
-			},
-		}},
-	}
-	b, err := yaml.Marshal(doc)
-	if err != nil {
-		return nil, fmt.Errorf("marshal constructor: %w", err)
-	}
-	return b, nil
 }
