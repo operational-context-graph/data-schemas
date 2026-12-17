@@ -262,7 +262,7 @@ flowchart TD
         R2["bind ledger revision onto each source-mapping<br/>descriptor; record bound payload"]
         R3["release.Validate: artifact.Artifact.Validate +<br/>sourcemapping.ValidateRelease (+ manifest.Validate, initial)"]
         R4["JCS manifest + release-content tree + constructor"]
-        R5["record release in ledger (commit revisions.json)"]
+        R5["record release in ledger (write revisions.json)"]
         R0 --> R1 --> R2 --> R3 --> R4 --> R5
     end
 

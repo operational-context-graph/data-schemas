@@ -56,6 +56,12 @@ Push a `vX.Y.Z` tag, or run the `schema-release.yml` workflow manually. CI runs 
 `validate -> bundle -> sign -> verify -> publish` flow. It reads the signing key from the
 `OCM_SIGN_KEY` secret and pushes with `GITHUB_TOKEN`.
 
+After a successful publish, CI opens a pull request that updates
+`releases/revisions.json` with the revisions from this release. Merge that pull request to
+carry the revisions forward to the next release. CI authors the pull request with the
+built-in `GITHUB_TOKEN`, so the pull request does not trigger other workflows; review the
+revision diff and merge it.
+
 ## Requirements
 
 - `ocm` must be on `PATH` for `bundle`, `sign`, `verify`, and `publish` (not for

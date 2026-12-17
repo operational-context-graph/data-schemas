@@ -25,8 +25,14 @@ jobs:
     name: Bundle, sign, and publish
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # open the revision-ledger PR after publish
       packages: write # push the component version to GHCR
+      pull-requests: write # open the revision-ledger PR after publish
+      # TODO(release-privilege): this job now holds repo write (contents +
+      # pull-requests) alongside the signing key (OCM_SIGN_KEY) and packages:
+      # write. Have the security team review this privilege concentration; a
+      # later split could move the ledger PR to a separate job without key
+      # access.
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,3 +119,56 @@ jobs:
         run: |
           set -euo pipefail
           rm -f "${KEY_PATH:-}"
+
+      - name: Open revision-ledger PR
+        # Persist the updated revision ledger so artifact revisions carry forward
+        # to the next release. make bundle wrote releases/revisions.json on the
+        # runner; this step opens a PR against main with that file. A human merges
+        # it. The tag checkout is detached, so branch from origin/main and restore
+        # the runner's updated ledger onto that branch (a plain checkout would
+        # restore the committed, stale copy). Runs only after a successful publish.
+        #
+        # Auth: the built-in GITHUB_TOKEN. No new secret is stored. Known limit:
+        # a PR opened by GITHUB_TOKEN does NOT trigger other workflows, so this
+        # ledger PR does not run schema-validation or zizmor. That is acceptable
+        # because the PR only changes releases/revisions.json, which neither the
+        # validate nor the go job exercises. If the ledger PR ever needs to run
+        # CI, switch to a GitHub App token (TODO(release-privilege)).
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          ledger="releases/revisions.json"
+          if [ ! -f "${ledger}" ]; then
+            echo "::error::${ledger} was not produced by the bundle step"
+            exit 1
+          fi
+          # Preserve the runner's updated ledger across the branch switch.
+          tmp="$(mktemp)"
+          cp "${ledger}" "${tmp}"
+          git fetch origin main
+          branch="release-ledger/v${VERSION}"
+          git checkout -B "${branch}" origin/main
+          cp "${tmp}" "${ledger}"
+          rm -f "${tmp}"
+          if git diff --quiet -- "${ledger}"; then
+            echo "revision ledger unchanged; no PR needed"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${ledger}"
+          git commit -m "chore(release): revision ledger for v${VERSION}"
+          # The checkout step used persist-credentials: false. Let gh configure a
+          # git credential helper from GH_TOKEN so the push carries no token on the
+          # command line (no secret in process args or logs).
+          gh auth setup-git
+          git push origin "HEAD:${branch}"
+          gh pr create \
+            --base main \
+            --head "${branch}" \
+            --title "chore(release): revision ledger for v${VERSION}" \
+            --body "Automated: carries artifact revisions forward after publishing v${VERSION}. Merge to keep the ledger current for the next release."
+
