@@ -201,7 +201,7 @@ types are populated by its parser, never serialized. The authoring tool uses the
 `schema-artifacts` types at every validation call and keeps its own tagged types for
 manifest serialization.
 
-### Who owns what
+### Responsibility Boundary - Schema Authoring Environment vs Schema Registry
 
 ```mermaid
 flowchart TB
