@@ -62,6 +62,11 @@ carry the revisions forward to the next release. CI authors the pull request wit
 built-in `GITHUB_TOKEN`, so the pull request does not trigger other workflows; review the
 revision diff and merge it.
 
+CI computes revisions against the ledger at the tagged commit, not against `main`. Merge
+each ledger pull request before cutting the next release tag. A tag cut while an earlier
+ledger pull request is unmerged reads a stale ledger and re-mints revisions for unchanged
+artifacts. Reviewing the revision diff before merge catches this case.
+
 ## Requirements
 
 - `ocm` must be on `PATH` for `bundle`, `sign`, `verify`, and `publish` (not for
