@@ -9,6 +9,41 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestGenerateMapping_IgnoresUnreferencedProgramFiles confirms the generated
+// tree ships only the descriptor and the program files it references, not a
+// stray program-like file in the mapping directory. The copy is driven by the
+// descriptor's programRefs, the same source the bundle uses, so the two agree.
+func TestGenerateMapping_IgnoresUnreferencedProgramFiles(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "source-mapping", "netbox-device", "example")
+	require.NoError(t, os.MkdirAll(dir, 0o750))
+	descriptor := "" +
+		"$schema: \"https://operational-context-graph.dev/meta/source-mapping-descriptor\"\n" +
+		"formatVersion: \"0.1.0\"\n" +
+		"id: example\n" +
+		"sourceSchema:\n  id: netbox-device\n" +
+		"engine:\n  language: ocg-sml\n  languageVersion: \"0.1.0\"\n  executionProfile: ocg-custom-transformations\n" +
+		"programs:\n" +
+		"  condition:\n    programRef: condition.cel\n" +
+		"  transformations:\n    - targetSchema:\n        id: edge\n      cardinality: one\n      programRef: transformation.json\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "descriptor.yaml"), []byte(descriptor), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "condition.cel"), []byte("source.x == 1\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "transformation.json"), []byte("{\"v\":1}\n"), 0o600))
+	// An unreferenced program-like file in the same directory.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "scratch.json"), []byte("{\"stray\":true}\n"), 0o600))
+
+	out := t.TempDir()
+	written, err := Tree(root, out)
+	require.NoError(t, err)
+
+	outDir := filepath.Join(out, "source-mapping", "netbox-device", "example")
+	assert.FileExists(t, filepath.Join(outDir, "descriptor.json"))
+	assert.FileExists(t, filepath.Join(outDir, "condition.cel"))
+	assert.FileExists(t, filepath.Join(outDir, "transformation.json"))
+	assert.NoFileExists(t, filepath.Join(outDir, "scratch.json"))
+	assert.Len(t, written, 3)
+}
+
 func repoRoot(t *testing.T) string {
 	t.Helper()
 	abs, err := filepath.Abs(filepath.Join("..", "..", ".."))

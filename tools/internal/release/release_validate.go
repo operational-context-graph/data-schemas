@@ -32,11 +32,6 @@ func BindSelectors(authoredJSON []byte, revByType, programDigests map[string]str
 		return nil, err
 	}
 	if programs, ok := doc["programs"].(map[string]any); ok {
-		if condition, ok := programs["condition"].(map[string]any); ok {
-			if err := bindProgramDigest(condition, programDigests); err != nil {
-				return nil, fmt.Errorf("condition: %w", err)
-			}
-		}
 		if transformations, ok := programs["transformations"].([]any); ok {
 			for i, raw := range transformations {
 				t, ok := raw.(map[string]any)
@@ -46,11 +41,11 @@ func BindSelectors(authoredJSON []byte, revByType, programDigests map[string]str
 				if err := bindReference(t, "targetSchema", revByType); err != nil {
 					return nil, err
 				}
-				if err := bindProgramDigest(t, programDigests); err != nil {
-					return nil, fmt.Errorf("transformations[%d]: %w", i, err)
-				}
 			}
 		}
+	}
+	if err := bindProgramDigests(doc, programDigests); err != nil {
+		return nil, err
 	}
 
 	out, err := json.Marshal(doc)
@@ -58,6 +53,36 @@ func BindSelectors(authoredJSON []byte, revByType, programDigests map[string]str
 		return nil, fmt.Errorf("marshal bound descriptor: %w", err)
 	}
 	return out, nil
+}
+
+// bindProgramDigests sets programDigest on the condition and every
+// transformation program reference in a decoded descriptor document, keyed on
+// each reference's programRef. It is shared by the bundle's bound descriptor
+// (BindSelectors) and the release payload digest (DescriptorJSON), so both agree
+// on which program bytes a mapping commits to. A programRef with no computed
+// digest is an error: the descriptor and the computed set must agree.
+func bindProgramDigests(doc map[string]any, programDigests map[string]string) error {
+	programs, ok := doc["programs"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	if condition, ok := programs["condition"].(map[string]any); ok {
+		if err := bindProgramDigest(condition, programDigests); err != nil {
+			return fmt.Errorf("condition: %w", err)
+		}
+	}
+	if transformations, ok := programs["transformations"].([]any); ok {
+		for i, raw := range transformations {
+			t, ok := raw.(map[string]any)
+			if !ok {
+				return fmt.Errorf("transformations[%d] is not an object", i)
+			}
+			if err := bindProgramDigest(t, programDigests); err != nil {
+				return fmt.Errorf("transformations[%d]: %w", i, err)
+			}
+		}
+	}
+	return nil
 }
 
 // bindProgramDigest sets a program binding's programDigest from programDigests,

@@ -15,15 +15,18 @@ import (
 
 	"github.com/operational-context-graph/data-schemas/tools/pkg/artifact"
 	"github.com/operational-context-graph/data-schemas/tools/pkg/convert"
+
+	"github.com/operational-context-graph/data-schemas/tools/internal/release"
 )
 
 // Tree generates JSON for every artifact under root into outDir, mirroring the
 // artifact directory layout. It returns the list of files written.
 //
 // A schema or context payload YAML is converted to JSON. A source mapping's
-// descriptor YAML is converted; its program files are already JSON and are
-// copied verbatim, because the exact program bytes are what the descriptor
-// digest commits to.
+// descriptor YAML is converted and each program reference gets its programDigest
+// injected (see release.DescriptorJSON); its program files are copied verbatim.
+// The descriptor's programDigest binds the exact program bytes, so the generated
+// descriptor commits to the programs it ships.
 func Tree(root, outDir string) ([]string, error) {
 	arts, err := artifact.Discover(root)
 	if err != nil {
@@ -69,29 +72,38 @@ func convertTo(payloadPath, root, outDir string) (string, error) {
 	return outPath, nil
 }
 
-// generateMapping converts a source mapping descriptor and copies its program
-// files verbatim.
+// generateMapping converts a source mapping descriptor (injecting each
+// program's programDigest) and copies its referenced program files verbatim.
+// Program files are copied by descriptor programRef, not by directory walk, so
+// the generated tree ships exactly the files the descriptor and bundle name; a
+// stray unreferenced file in the mapping directory is not emitted.
 func generateMapping(dir, root, outDir string) ([]string, error) {
 	var written []string
 
-	descOut, err := convertTo(filepath.Join(dir, "descriptor.yaml"), root, outDir)
+	descriptorPath := filepath.Join(dir, "descriptor.yaml")
+	descJSON, err := release.DescriptorJSON(descriptorPath, dir)
 	if err != nil {
+		return nil, err
+	}
+	descOut, err := outPathFor(descriptorPath, root, outDir, ".json")
+	if err != nil {
+		return nil, err
+	}
+	if err = writeFile(descOut, descJSON); err != nil {
 		return nil, err
 	}
 	written = append(written, descOut)
 
-	entries, err := os.ReadDir(dir)
+	refs, err := release.ProgramRefs(descriptorPath)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", dir, err)
+		return nil, err
 	}
-	for _, e := range entries {
-		name := e.Name()
-		ext := filepath.Ext(name)
-		if ext != ".json" && ext != ".cel" {
-			continue
+	for _, ref := range refs {
+		if err := release.CheckProgramRef(ref); err != nil {
+			return nil, err
 		}
-		src := filepath.Join(dir, name)
-		b, err := os.ReadFile(src) //nolint:gosec // src is a program file inside a discovered mapping directory
+		src := filepath.Join(dir, ref)
+		b, err := os.ReadFile(src) //nolint:gosec // ref is validated by release.CheckProgramRef to be a clean relative path inside the mapping dir
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", src, err)
 		}

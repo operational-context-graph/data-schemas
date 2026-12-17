@@ -28,11 +28,21 @@ func Bytes(src []byte) ([]byte, error) {
 		return nil, fmt.Errorf("decode yaml: %w", err)
 	}
 	decoded = normalize(decoded)
+	return EncodeJSON(decoded)
+}
 
+// EncodeJSON serializes a value with the same deterministic settings this
+// package uses for YAML conversion: encoding/json sorts object keys, HTML
+// escaping is off, and the trailing newline is trimmed. A caller that unmarshals
+// Bytes output, edits it, and re-encodes through EncodeJSON reproduces the exact
+// convention, so the re-encoded bytes stay byte-identical to a direct
+// conversion. Digests are computed over these bytes, so one encoder is the
+// single source of truth.
+func EncodeJSON(v any) ([]byte, error) {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
-	if err := enc.Encode(decoded); err != nil {
+	if err := enc.Encode(v); err != nil {
 		return nil, fmt.Errorf("encode json: %w", err)
 	}
 	// Encoder.Encode appends a trailing newline; trim it so the bytes are the

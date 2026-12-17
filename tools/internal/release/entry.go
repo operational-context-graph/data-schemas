@@ -63,13 +63,16 @@ func buildContextEntry(a artifact.Artifact, root string) (Artifact, error) {
 }
 
 func buildMappingEntry(a artifact.Artifact, root string) (Artifact, error) {
-	// Payload is the descriptor converted to JSON.
-	payload, err := payloadFromYAML(a.DescriptorFile, root, sourcemapping.DescriptorMediaType)
+	d, err := parseDescriptor(a.DescriptorFile)
 	if err != nil {
 		return Artifact{}, err
 	}
 
-	d, err := parseDescriptor(a.DescriptorFile)
+	// Payload is the descriptor converted to JSON, with each program reference's
+	// programDigest injected. The injected digest binds the program's exact bytes
+	// into the descriptor, so the payload digest (and the carried revision) change
+	// when a program file changes, even if the authored descriptor does not.
+	payload, err := mappingPayload(a.DescriptorFile, a.Dir, root)
 	if err != nil {
 		return Artifact{}, err
 	}
@@ -88,6 +91,85 @@ func buildMappingEntry(a artifact.Artifact, root string) (Artifact, error) {
 		Resources:    resources,
 		Dependencies: deps,
 	}, nil
+}
+
+// mappingPayload builds the descriptor payload byte descriptor from the
+// descriptor JSON with programDigest injected. The bundle content for the
+// descriptor is derived from the same injected bytes (see DescriptorJSON), so
+// the manifest payload digest and the shipped descriptor bytes agree.
+func mappingPayload(descriptorPath, dir, root string) (Byte, error) {
+	jsonBytes, err := DescriptorJSON(descriptorPath, dir)
+	if err != nil {
+		return Byte{}, err
+	}
+	bp, err := BundlePath(root, ReplaceExt(descriptorPath, ".json"))
+	if err != nil {
+		return Byte{}, err
+	}
+	return Byte{
+		MediaType:  sourcemapping.DescriptorMediaType,
+		Digest:     digest.Bytes(jsonBytes),
+		Size:       int64(len(jsonBytes)),
+		BundlePath: bp,
+	}, nil
+}
+
+// DescriptorJSON returns the canonical descriptor JSON with a programDigest set
+// on every program reference. It converts the authored descriptor YAML to JSON,
+// then for each referenced program file (condition and each transformation)
+// computes the sha-256: digest of the file bytes and sets programDigest beside
+// programRef, reusing the same binding helper the bundle's bound descriptor uses.
+// The Schema Registry requires both fields and verifies the program bytes against
+// programDigest. Re-encoding through convert.EncodeJSON keeps the bytes identical
+// to a plain conversion, with programDigest added.
+//
+// This is the authoring/generate form: it binds program digests but NOT the
+// release schema-revision selectors (those are resolved at bundle time by
+// BindSelectors). It is the single place that mints the program digest the
+// revision ledger keys on, so a program-file change changes the payload digest
+// and mints a new revision. dir is the mapping directory holding the program
+// files; descriptorPath is the descriptor YAML inside it.
+func DescriptorJSON(descriptorPath, dir string) ([]byte, error) {
+	d, err := parseDescriptor(descriptorPath)
+	if err != nil {
+		return nil, err
+	}
+	jsonBytes, err := convert.File(descriptorPath)
+	if err != nil {
+		return nil, err
+	}
+	digests, err := programDigests(dir, d)
+	if err != nil {
+		return nil, err
+	}
+
+	var doc map[string]any
+	if err := json.Unmarshal(jsonBytes, &doc); err != nil {
+		return nil, fmt.Errorf("parse descriptor %s: %w", descriptorPath, err)
+	}
+	if err := bindProgramDigests(doc, digests); err != nil {
+		return nil, fmt.Errorf("%s: %w", descriptorPath, err)
+	}
+	return convert.EncodeJSON(doc)
+}
+
+// programDigests computes the sha-256: digest of every program file referenced
+// by the descriptor, keyed by programRef. It reuses CheckProgramRef so a crafted
+// ref cannot read outside the mapping directory, matching buildProgramResources.
+func programDigests(dir string, d descriptorDoc) (map[string]string, error) {
+	out := map[string]string{}
+	for _, ref := range programRefs(d) {
+		if err := CheckProgramRef(ref); err != nil {
+			return nil, err
+		}
+		path := filepath.Join(dir, ref)
+		b, err := os.ReadFile(path) //nolint:gosec // ref is validated by CheckProgramRef to be a clean relative path inside the mapping dir
+		if err != nil {
+			return nil, fmt.Errorf("read program %s: %w", path, err)
+		}
+		out[ref] = digest.Bytes(b)
+	}
+	return out, nil
 }
 
 // buildProgramResources turns each referenced program file into a resource with
