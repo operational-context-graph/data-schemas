@@ -37,8 +37,11 @@ const (
 	// DefaultProvider is the OCM component provider name.
 	DefaultProvider = "operational-context-graph"
 
-	fileMode = 0o644
-	dirMode  = 0o755
+	// fileMode and dirMode satisfy gosec G306 (files <=0600) and G301 (dirs
+	// <=0750). The bundle output is a build artifact written and read by its
+	// owner; this matches the generate package's 0o600/0o750.
+	fileMode = 0o600
+	dirMode  = 0o750
 )
 
 // Options are the bundle inputs the publisher supplies.

@@ -57,6 +57,9 @@ ignore-packages:
   # golang/govulncheck-action licensed under BSD-3-Clause
   - golang/govulncheck-action
 
+  # golangci/golangci-lint-action licensed under MIT
+  - golangci/golangci-lint-action
+
   # open-component-model/ocm-setup-action licensed under Apache-2.0
   - open-component-model/ocm-setup-action
 
