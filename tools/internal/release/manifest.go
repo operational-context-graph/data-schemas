@@ -291,14 +291,15 @@ func resolveDeps(deps []Dependency, revByKey map[string]string) ([]ManifestDepen
 // that share a URI and resolve to the same revision collapse to one. Entries
 // that share a URI but resolve to different revisions are a real conflict and
 // return an error rather than silently dropping one. The input must be sorted by
-// URI so duplicates are adjacent.
+// URI so duplicates are adjacent. BuildManifest keys every entry on URI and
+// revision only, so those two fields decide identity here.
 func dedupURICatalog(entries []URICatalogEntry) ([]URICatalogEntry, error) {
 	out := entries[:0:0]
 	for _, e := range entries {
 		if n := len(out); n > 0 && out[n-1].URI == e.URI {
 			prev := out[n-1]
-			if prev.ArtifactRevision != e.ArtifactRevision || prev.Resource != e.Resource {
-				return nil, fmt.Errorf("uriCatalog URI %q maps to conflicting entries (revisions %q and %q)", e.URI, prev.ArtifactRevision, e.ArtifactRevision)
+			if prev.ArtifactRevision != e.ArtifactRevision {
+				return nil, fmt.Errorf("uriCatalog URI %q maps to conflicting revisions %q and %q", e.URI, prev.ArtifactRevision, e.ArtifactRevision)
 			}
 			continue
 		}

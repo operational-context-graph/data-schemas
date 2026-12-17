@@ -320,5 +320,5 @@ func TestDedupURICatalog(t *testing.T) {
 		{URI: "https://x/a", ArtifactRevision: "r2"},
 	})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "conflicting entries")
+	assert.Contains(t, err.Error(), "conflicting revisions")
 }
