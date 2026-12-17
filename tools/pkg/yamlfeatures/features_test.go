@@ -61,3 +61,28 @@ func TestCheck_AcceptsExtremeExponent(t *testing.T) {
 func TestCheck_AcceptsEmpty(t *testing.T) {
 	assert.NoError(t, Check([]byte("")))
 }
+
+func TestCheck_AllZeroIntegerIsDecimal(t *testing.T) {
+	// 00 and 000 read as decimal 0 in any base, so their value does not differ
+	// from their decimal reading and Check accepts them. Genuine octal (07, 010)
+	// and prefixed forms (0x10) are still rejected as implicit type coercion.
+	accepted := []string{"0", "00", "000", "08", "09"}
+	for _, v := range accepted {
+		assert.NoError(t, Check([]byte("k: "+v+"\n")), "expected %q accepted", v)
+	}
+	rejected := []string{"07", "010", "0o10", "0x10", "0b10"}
+	for _, v := range rejected {
+		err := Check([]byte("k: " + v + "\n"))
+		require.Error(t, err, "expected %q rejected", v)
+		assert.Contains(t, err.Error(), "implicit type coercion")
+	}
+}
+
+func TestIsNonDecimalInt(t *testing.T) {
+	for _, v := range []string{"0", "00", "000", "+00", "-000", "08", "09", "42"} {
+		assert.False(t, isNonDecimalInt(v), "%q is a decimal reading", v)
+	}
+	for _, v := range []string{"07", "010", "0x10", "0o7", "0b1", "-010"} {
+		assert.True(t, isNonDecimalInt(v), "%q differs from its decimal reading", v)
+	}
+}

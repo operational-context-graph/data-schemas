@@ -15,9 +15,9 @@ func testLedger() *Ledger {
 	l := &Ledger{FormatVersion: ledgerFormatVersion}
 	l.rebuildIndex()
 	n := 0
-	l.SetMinter(func() string {
+	l.SetMinter(func() (string, error) {
 		n++
-		return fmt.Sprintf("rev-%04d", n)
+		return fmt.Sprintf("rev-%04d", n), nil
 	})
 	return l
 }

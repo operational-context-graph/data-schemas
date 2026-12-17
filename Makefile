@@ -122,7 +122,7 @@ tidy-check:
 	cd $(TOOLS_DIR) && go mod tidy && git diff --exit-code go.mod go.sum
 
 vuln:
-	cd $(TOOLS_DIR) && go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	cd $(TOOLS_DIR) && go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 _require-version:
 	@test -n "$(VERSION)" || { echo "VERSION is required, e.g. make $(MAKECMDGOALS) VERSION=0.1.0"; exit 2; }

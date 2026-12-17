@@ -48,8 +48,8 @@ type Ledger struct {
 	PreviousRelease *PreviousRelease `json:"previousRelease,omitempty"`
 	Artifacts       []LedgerEntry    `json:"artifacts"`
 
-	index   map[string]int // kind/artifactType -> position in Artifacts
-	entropy func() string  // ULID minter; overridable in tests
+	index   map[string]int         // kind/artifactType -> position in Artifacts
+	entropy func() (string, error) // ULID minter; overridable in tests
 }
 
 // LoadLedger reads the ledger at path. A missing file yields an empty ledger
@@ -104,8 +104,9 @@ func (l *Ledger) rebuildIndex() {
 //   - present, digest unchanged: reuse the stored revision and createdUnder.
 //   - present, digest changed: mint a new revision, createdUnder = schemaVersion.
 //
-// The bool reports whether the artifact is new or changed in this release.
-func (l *Ledger) Resolve(kind, artifactType, digest, schemaVersion string) (revision, createdUnder string, changed bool) {
+// changed reports whether the artifact is new or changed in this release. An
+// error is returned only when minting a new revision fails.
+func (l *Ledger) Resolve(kind, artifactType, digest, schemaVersion string) (revision, createdUnder string, changed bool, err error) {
 	if l.index == nil || l.entropy == nil {
 		l.rebuildIndex() // tolerate a directly-constructed Ledger
 	}
@@ -113,26 +114,34 @@ func (l *Ledger) Resolve(kind, artifactType, digest, schemaVersion string) (revi
 	if i, ok := l.index[key]; ok {
 		e := l.Artifacts[i]
 		if e.Digest == digest {
-			return e.Revision, e.CreatedUnderSchemaVersion, false
+			return e.Revision, e.CreatedUnderSchemaVersion, false, nil
 		}
 		// Content changed: new revision, record the new digest and this release.
-		e.Revision = l.entropy()
+		var rev string
+		if rev, err = l.entropy(); err != nil {
+			return "", "", false, fmt.Errorf("mint revision for %s: %w", key, err)
+		}
+		e.Revision = rev
 		e.Digest = digest
 		e.CreatedUnderSchemaVersion = schemaVersion
 		l.Artifacts[i] = e
-		return e.Revision, e.CreatedUnderSchemaVersion, true
+		return e.Revision, e.CreatedUnderSchemaVersion, true, nil
 	}
 	// New artifact.
+	var rev string
+	if rev, err = l.entropy(); err != nil {
+		return "", "", false, fmt.Errorf("mint revision for %s: %w", key, err)
+	}
 	e := LedgerEntry{
 		Kind:                      kind,
 		ArtifactType:              artifactType,
-		Revision:                  l.entropy(),
+		Revision:                  rev,
 		Digest:                    digest,
 		CreatedUnderSchemaVersion: schemaVersion,
 	}
 	l.index[key] = len(l.Artifacts)
 	l.Artifacts = append(l.Artifacts, e)
-	return e.Revision, e.CreatedUnderSchemaVersion, true
+	return e.Revision, e.CreatedUnderSchemaVersion, true, nil
 }
 
 // Marshal serializes the ledger deterministically: entries sorted by kind then
@@ -186,14 +195,20 @@ var (
 // newULID mints a time-ordered ULID. ULIDs are opaque and chronologically
 // sortable, which is index-friendly downstream (the Schema Registry rationale). Same-
 // millisecond ULIDs are strictly increasing via the monotonic entropy source.
-func newULID() string {
+// It returns an error instead of panicking if the monotonic entropy overflows
+// within a single millisecond (ulid.ErrMonotonicOverflow).
+func newULID() (string, error) {
 	ulidMu.Lock()
 	defer ulidMu.Unlock()
-	return ulid.MustNew(ulid.Timestamp(time.Now()), ulidEntropy).String()
+	id, err := ulid.New(ulid.Timestamp(time.Now()), ulidEntropy)
+	if err != nil {
+		return "", fmt.Errorf("mint ULID: %w", err)
+	}
+	return id.String(), nil
 }
 
 // SetMinter overrides the revision minter. It exists for deterministic tests; a
 // production build uses the default ULID minter.
-func (l *Ledger) SetMinter(mint func() string) {
+func (l *Ledger) SetMinter(mint func() (string, error)) {
 	l.entropy = mint
 }

@@ -148,7 +148,9 @@ func checkNonFinite(n *yaml.Node) *Violation {
 
 // isNonDecimalInt reports whether s is an integer literal written in a form
 // whose value differs from its decimal reading: a 0x/0o/0b prefix, or a
-// leading-zero octal such as 010.
+// leading-zero octal such as 010. An all-zero run (00, 000) reads as decimal 0
+// in any base, so its value does not differ from its decimal reading and it is
+// not flagged.
 func isNonDecimalInt(s string) bool {
 	t := strings.TrimLeft(s, "+-")
 	if len(t) < 2 || t[0] != '0' {
@@ -158,12 +160,19 @@ func isNonDecimalInt(s string) bool {
 	case 'x', 'X', 'o', 'O', 'b', 'B':
 		return true
 	default:
-		// Leading-zero octal: all remaining runes are octal digits.
+		// A leading-zero form is octal only when it has a non-zero octal digit:
+		// 010 is 8 (differs from decimal), but 00/000 is 0 (same as decimal). A
+		// non-octal digit (08, 09) is not an integer form yaml.v3 coerces, so it
+		// is not flagged either.
+		sawNonZero := false
 		for _, r := range t[1:] {
 			if r < '0' || r > '7' {
 				return false
 			}
+			if r != '0' {
+				sawNonZero = true
+			}
 		}
-		return true
+		return sawNonZero
 	}
 }

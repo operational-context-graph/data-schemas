@@ -140,7 +140,10 @@ func BuildManifest(in Input, opts ManifestOptions) (Manifest, error) {
 	resolvedBy := map[string]resolved{}
 	revByKey := map[string]string{}
 	for _, a := range in.Artifacts {
-		rev, createdUnder, _ := opts.Ledger.Resolve(a.Kind, a.ArtifactType, a.Payload.Digest, opts.SchemaVersion)
+		rev, createdUnder, _, err := opts.Ledger.Resolve(a.Kind, a.ArtifactType, a.Payload.Digest, opts.SchemaVersion)
+		if err != nil {
+			return Manifest{}, err
+		}
 		resolvedBy[a.Kind+"/"+a.ArtifactType] = resolved{rev, createdUnder}
 		revByKey[a.Kind+"/"+a.ArtifactType] = rev
 	}
