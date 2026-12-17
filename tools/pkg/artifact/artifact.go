@@ -75,11 +75,6 @@ func ValidClass(c string) bool {
 	return validClasses[c]
 }
 
-// ValidStore reports whether s is an allowed OCG store identifier.
-func ValidStore(s string) bool {
-	return validStores[s]
-}
-
 // IsCanonicalClass reports whether a schema class governs canonical records
 // (and therefore requires a store placement). source-record does not.
 func IsCanonicalClass(c string) bool {
