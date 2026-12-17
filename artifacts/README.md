@@ -25,3 +25,8 @@ Each artifact kind's structure and required fields are documented in
 [`../docs/formats/`](../docs/formats/). The Schema Registry defines the authoritative
 Schema Release Manifest and Source Mapping Descriptor formats through its
 `schema-artifacts` package; artifact validation runs through that package.
+
+The authoritative format specifications live in the Schema Registry:
+
+- [Schema Release Manifest v0.1.0](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/schema-release-manifest-v0.1.0.md)
+- [Source Mapping Descriptor v0.1.0](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.md)

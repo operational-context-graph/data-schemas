@@ -4,6 +4,11 @@ A source mapping maps a source record to a canonical record. It is one logical
 artifact. It carries a descriptor, an optional condition program, and one or more
 transformation programs. The programs version together with the descriptor.
 
+This document is a usage guide with a worked example. The authoritative format is the
+[Source Mapping Descriptor v0.1.0 specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.md)
+in the Schema Registry, validated by its `schema-artifacts` `sourcemapping` package. Where
+this guide and the specification differ, the specification governs.
+
 ## Files
 
 A source mapping lives under `artifacts/source-mapping/<source>/<mapping>/`. Mappings
