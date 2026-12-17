@@ -235,3 +235,90 @@ func TestBuildManifest_PreviousReleaseFromLedger(t *testing.T) {
 	assert.Equal(t, "0.1.0", m2.PreviousRelease.SchemaVersion)
 	assert.Equal(t, "sha-256:abc123", m2.PreviousRelease.ManifestDigest)
 }
+
+// TestBuildManifest_RejectsNonAdvancingSchemaVersion confirms a non-initial
+// release must advance the schemaVersion past its predecessor's.
+func TestBuildManifest_RejectsNonAdvancingSchemaVersion(t *testing.T) {
+	in := build(t)
+	mkOpts := func(l *Ledger, version string) ManifestOptions {
+		return ManifestOptions{
+			SchemaVersion:  version,
+			Source:         testSource(),
+			RegistryOrigin: "https://operational-context-graph.dev",
+			FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
+			Ledger:         l,
+		}
+	}
+
+	cases := []struct {
+		name    string
+		version string
+		wantErr bool
+	}{
+		{"equal to predecessor", "0.2.0", true},
+		{"earlier than predecessor", "0.1.9", true},
+		{"advances predecessor", "0.2.1", false},
+		{"advances minor", "0.3.0", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			l := testLedger()
+			l.RecordRelease("0.2.0", "sha-256:abc123")
+			_, err := BuildManifest(in, mkOpts(l, tc.version))
+			if tc.wantErr {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "does not advance past the previous release")
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+
+	// The first release (nil predecessor) is never rejected on version grounds.
+	_, err := BuildManifest(in, mkOpts(testLedger(), "0.1.0"))
+	require.NoError(t, err)
+}
+
+func TestCompareSemver(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want int
+	}{
+		{"0.1.0", "0.1.0", 0},
+		{"0.2.0", "0.1.9", 1},
+		{"0.1.9", "0.2.0", -1},
+		{"1.0.0", "0.9.9", 1},
+		{"0.1.0", "0.1.1", -1},
+		{"10.0.0", "9.0.0", 1}, // numeric, not lexical
+	}
+	for _, tc := range cases {
+		got, err := compareSemver(tc.a, tc.b)
+		require.NoError(t, err)
+		assert.Equal(t, tc.want, got, "compareSemver(%q, %q)", tc.a, tc.b)
+	}
+
+	_, err := compareSemver("1.0", "1.0.0")
+	assert.Error(t, err)
+}
+
+func TestDedupURICatalog(t *testing.T) {
+	// Adjacent duplicates with the same revision collapse to one.
+	in := []URICatalogEntry{
+		{URI: "https://x/a", ArtifactRevision: "r1"},
+		{URI: "https://x/a", ArtifactRevision: "r1"},
+		{URI: "https://x/b", ArtifactRevision: "r2"},
+	}
+	out, err := dedupURICatalog(in)
+	require.NoError(t, err)
+	assert.Len(t, out, 2)
+	assert.Equal(t, "https://x/a", out[0].URI)
+	assert.Equal(t, "https://x/b", out[1].URI)
+
+	// Same URI, different revision is a conflict.
+	_, err = dedupURICatalog([]URICatalogEntry{
+		{URI: "https://x/a", ArtifactRevision: "r1"},
+		{URI: "https://x/a", ArtifactRevision: "r2"},
+	})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "conflicting entries")
+}

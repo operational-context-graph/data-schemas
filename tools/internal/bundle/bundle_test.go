@@ -177,17 +177,21 @@ func TestBuild_ConstructorProfile(t *testing.T) {
 }
 
 func TestBuild_Deterministic(t *testing.T) {
-	// A shared ledger makes two builds reuse the same revisions and content.
-	// previousRelease legitimately advances (the second run has a predecessor),
-	// so determinism is asserted over the content tree and the per-artifact
-	// revisions, not the whole manifest bytes.
+	// Determinism of the derived bytes: a shared ledger keeps each artifact's
+	// revision stable across two runs, so the content tree and constructor are
+	// byte-identical. The second run advances the schemaVersion (0.1.0 -> 0.2.0);
+	// a same-version second run would be a re-publish, which the schemaVersion-
+	// advance rule rejects. The manifest bytes themselves differ only by
+	// previousRelease and schemaVersion, so determinism is asserted over the
+	// content tree and the stable revisions, checked in
+	// TestBuild_CarriesRevisionsForwardAcrossReleases.
 	ledgerPath := filepath.Join(t.TempDir(), "revisions.json")
-	build := func() Result {
+	build := func(version string) Result {
 		res, err := Build(Options{
 			Root:           filepath.Join(repoRoot(t), "artifacts"),
 			OutDir:         t.TempDir(),
 			LedgerPath:     ledgerPath,
-			SchemaVersion:  "0.1.0",
+			SchemaVersion:  version,
 			Source:         testSource(),
 			RegistryOrigin: "https://operational-context-graph.dev",
 			FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
@@ -195,28 +199,51 @@ func TestBuild_Deterministic(t *testing.T) {
 		require.NoError(t, err)
 		return res
 	}
-	a := build() // first run mints revisions and writes the ledger
-	b := build() // second run reuses the revisions (bytes unchanged)
+	a := build("0.1.0") // first run mints revisions and writes the ledger
+	b := build("0.2.0") // second run reuses the revisions (bytes unchanged)
 
 	// The constructor is independent of release history, so it is byte-identical.
 	ac := readFile(t, a.ConstructorPath)
 	bc := readFile(t, b.ConstructorPath)
 	assert.Equal(t, ac, bc, "constructor must be byte-identical")
 
-	// Content files byte-identical (same canonical JSON).
+	// Content files byte-identical: the stable revisions bind identical bound
+	// descriptors, and the other payloads do not depend on release history.
 	require.Equal(t, a.Files, b.Files)
 	for _, bp := range a.Files {
 		af := readFile(t, filepath.Join(a.ContentDir, filepath.FromSlash(bp)))
 		bf := readFile(t, filepath.Join(b.ContentDir, filepath.FromSlash(bp)))
 		assert.Equal(t, af, bf, "%s content must be byte-identical", bp)
 	}
+}
 
-	// Revisions are stable across the two runs; previousRelease advances.
+// TestBuild_CarriesRevisionsForwardAcrossReleases confirms a shared ledger keeps
+// each artifact's revision stable when its bytes do not change, while the second
+// release advances the schemaVersion and records its predecessor.
+func TestBuild_CarriesRevisionsForwardAcrossReleases(t *testing.T) {
+	ledgerPath := filepath.Join(t.TempDir(), "revisions.json")
+	build := func(version string) Result {
+		res, err := Build(Options{
+			Root:           filepath.Join(repoRoot(t), "artifacts"),
+			OutDir:         t.TempDir(),
+			LedgerPath:     ledgerPath,
+			SchemaVersion:  version,
+			Source:         testSource(),
+			RegistryOrigin: "https://operational-context-graph.dev",
+			FormatSchemaID: "https://operational-context-graph.dev/meta/schema-release-manifest",
+		})
+		require.NoError(t, err)
+		return res
+	}
+	a := build("0.1.0") // first run mints revisions, writes the ledger
+	b := build("0.2.0") // second run reuses revisions (bytes unchanged), advances
+
 	ma := readManifest(t, a.ManifestPath)
 	mb := readManifest(t, b.ManifestPath)
 	assert.Nil(t, ma.PreviousRelease, "first run has no predecessor")
 	require.NotNil(t, mb.PreviousRelease, "second run points at the first")
 	assert.Equal(t, "0.1.0", mb.PreviousRelease.SchemaVersion)
+
 	revA := map[string]string{}
 	for _, x := range ma.Artifacts {
 		revA[x.Kind+"/"+x.ArtifactType] = x.ArtifactRevision

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 
 	manifestpkg "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/manifest"
 
@@ -32,6 +33,34 @@ const (
 )
 
 var semverRe = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+
+// compareSemver compares two MAJOR.MINOR.PATCH versions numerically. It returns
+// -1 if a < b, 0 if equal, 1 if a > b, and an error if either is not a plain
+// MAJOR.MINOR.PATCH string. Both inputs are already regex-shaped where this is
+// called, so the error path guards against a malformed ledger rather than
+// authored input.
+func compareSemver(a, b string) (int, error) {
+	am := semverRe.FindStringSubmatch(a)
+	if am == nil {
+		return 0, fmt.Errorf("version %q is not MAJOR.MINOR.PATCH", a)
+	}
+	bm := semverRe.FindStringSubmatch(b)
+	if bm == nil {
+		return 0, fmt.Errorf("version %q is not MAJOR.MINOR.PATCH", b)
+	}
+	for i := 1; i <= 3; i++ {
+		// Submatches are digit runs with no leading zeros, so Atoi cannot fail.
+		x, _ := strconv.Atoi(am[i])
+		y, _ := strconv.Atoi(bm[i])
+		if x != y {
+			if x < y {
+				return -1, nil
+			}
+			return 1, nil
+		}
+	}
+	return 0, nil
+}
 
 // Byte is a content byte descriptor for a payload or resource.
 type Byte struct {

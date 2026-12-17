@@ -114,6 +114,19 @@ func BuildManifest(in Input, opts ManifestOptions) (Manifest, error) {
 	if opts.Ledger == nil {
 		return Manifest{}, fmt.Errorf("revision ledger is required to assign artifact revisions")
 	}
+	// A non-initial release must advance the schemaVersion past the predecessor's.
+	// previousRelease binds the chain, so re-publishing the same or an earlier
+	// version would collide with history the Registry already holds. The first
+	// release (nil predecessor) has nothing to advance past.
+	if prior := opts.Ledger.Prior(); prior != nil {
+		cmp, err := compareSemver(opts.SchemaVersion, prior.SchemaVersion)
+		if err != nil {
+			return Manifest{}, fmt.Errorf("compare schemaVersion to previous release: %w", err)
+		}
+		if cmp <= 0 {
+			return Manifest{}, fmt.Errorf("schemaVersion %q does not advance past the previous release %q", opts.SchemaVersion, prior.SchemaVersion)
+		}
+	}
 	origin := strings.TrimRight(opts.RegistryOrigin, "/")
 
 	// Resolve each artifact's revision through the ledger (mint-on-change,
@@ -200,6 +213,10 @@ func BuildManifest(in Input, opts ManifestOptions) (Manifest, error) {
 		return arts[i].ArtifactType < arts[j].ArtifactType
 	})
 	sort.Slice(uri, func(i, j int) bool { return uri[i].URI < uri[j].URI })
+	uri, err = dedupURICatalog(uri)
+	if err != nil {
+		return Manifest{}, err
+	}
 	sort.Slice(storage, func(i, j int) bool {
 		if storage[i].Kind != storage[j].Kind {
 			return storage[i].Kind < storage[j].Kind
@@ -262,6 +279,28 @@ func resolveDeps(deps []Dependency, revByKey map[string]string) ([]ManifestDepen
 		}
 		return out[i].ArtifactRevision < out[j].ArtifactRevision
 	})
+	return out, nil
+}
+
+// dedupURICatalog collapses repeated URI entries in a URI-sorted catalog. A
+// schema's documentId can equal another entry's URI, so the same resolvable URI
+// can be added twice; the meta-schema expects each URI to resolve once. Entries
+// that share a URI and resolve to the same revision collapse to one. Entries
+// that share a URI but resolve to different revisions are a real conflict and
+// return an error rather than silently dropping one. The input must be sorted by
+// URI so duplicates are adjacent.
+func dedupURICatalog(entries []URICatalogEntry) ([]URICatalogEntry, error) {
+	out := entries[:0:0]
+	for _, e := range entries {
+		if n := len(out); n > 0 && out[n-1].URI == e.URI {
+			prev := out[n-1]
+			if prev.ArtifactRevision != e.ArtifactRevision || prev.Resource != e.Resource {
+				return nil, fmt.Errorf("uriCatalog URI %q maps to conflicting entries (revisions %q and %q)", e.URI, prev.ArtifactRevision, e.ArtifactRevision)
+			}
+			continue
+		}
+		out = append(out, e)
+	}
 	return out, nil
 }
 
