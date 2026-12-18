@@ -1,0 +1,23 @@
+# Source mapping descriptor: netbox-device -> lb-guest
+# Maps a netbox-device source record to the lb-guest canonical entity.
+# Applies to the F5-TENANT device type. Conforms to Source Mapping Descriptor
+# v0.1.0. Authoring form: schema references carry id only; the release binds the
+# selector. programRef == on-disk program filename. The release derives each
+# program's digest from the program bytes.
+$schema: "https://operational-context-graph.dev/meta/source-mapping-descriptor"
+formatVersion: "0.1.0"
+id: lb-guest
+sourceSchema:
+  id: netbox-device
+engine:
+  language: ocg-sml
+  languageVersion: "0.1.0"
+  executionProfile: ocg-custom-transformations
+programs:
+  condition:
+    programRef: condition.cel
+  transformations:
+    - targetSchema:
+        id: lb-guest
+      cardinality: one
+      programRef: transformation.json

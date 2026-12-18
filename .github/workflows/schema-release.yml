@@ -1,0 +1,174 @@
+# SPDX-FileCopyrightText: 2026 SAP SE or an SAP affiliate company and Operational Context Graph contributors
+#
+# SPDX-License-Identifier: Apache-2.0
+---
+name: Schema Release
+
+# Build, sign, and push the OCM CTF bundle to GHCR. Triggered by a vX.Y.Z tag or
+# a manual dispatch. The authoring task ends at the push; the Schema Registry
+# importer pulls the signed OCM component version (the OCM packaging unit the
+# importer consumes) from GHCR.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (MAJOR.MINOR.PATCH, no leading v)"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  release:
+    name: Bundle, sign, and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # open the revision-ledger PR after publish
+      packages: write # push the component version to GHCR
+      pull-requests: write # open the revision-ledger PR after publish
+      # TODO(release-privilege): this job now holds repo write (contents +
+      # pull-requests) alongside the signing key (OCM_SIGN_KEY) and packages:
+      # write. Have the security team review this privilege concentration; a
+      # later split could move the ledger PR to a separate job without key
+      # access.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: tools/go.mod
+          # Disable module caching: this job builds and signs the release bundle,
+          # so a poisoned cache must not be able to feed the signed artifact
+          # (zizmor cache-poisoning).
+          cache: false
+
+      - name: Resolve release version
+        id: version
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_VERSION}" ]; then
+            version="${INPUT_VERSION}"
+          else
+            version="${REF_NAME#v}"
+          fi
+          if ! printf '%s' "${version}" | grep -qE '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+            echo "::error::release version '${version}' is not MAJOR.MINOR.PATCH (no leading zeros)"
+            exit 1
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+      - name: Validate every artifact
+        run: make validate
+
+      - name: Set up OCM CLI
+        uses: open-component-model/ocm-setup-action@585a852942b7fb3a1171c02eeb2d24e8deace9e6 # v2
+
+      - name: Write signing key
+        id: signkey
+        env:
+          OCM_SIGN_KEY: ${{ secrets.OCM_SIGN_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${OCM_SIGN_KEY:-}" ]; then
+            echo "::error::secret OCM_SIGN_KEY is not set; cannot sign the release"
+            exit 1
+          fi
+          key_path="${RUNNER_TEMP}/ocm-sign.key"
+          umask 077
+          printf '%s' "${OCM_SIGN_KEY}" > "${key_path}"
+          echo "path=${key_path}" >> "${GITHUB_OUTPUT}"
+
+      - name: Bundle, sign, and verify
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SIGN_KEY: ${{ steps.signkey.outputs.path }}
+        run: |
+          set -euo pipefail
+          make bundle sign verify VERSION="${VERSION}" SIGN_KEY="${SIGN_KEY}"
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          # OCM reads the Docker credential store, so a standard docker login to
+          # ghcr.io authenticates the subsequent ocm transfer.
+          printf '%s' "${GHCR_TOKEN}" | docker login ghcr.io --username "${GHCR_ACTOR}" --password-stdin
+
+      - name: Publish to GHCR
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          make publish VERSION="${VERSION}"
+
+      - name: Remove signing key
+        if: always()
+        env:
+          KEY_PATH: ${{ steps.signkey.outputs.path }}
+        run: |
+          set -euo pipefail
+          rm -f "${KEY_PATH:-}"
+
+      - name: Open revision-ledger PR
+        # Persist the updated revision ledger so artifact revisions carry forward
+        # to the next release. make bundle wrote releases/revisions.json on the
+        # runner; this step opens a PR against main with that file. A human merges
+        # it. The tag checkout is detached, so branch from origin/main and restore
+        # the runner's updated ledger onto that branch (a plain checkout would
+        # restore the committed, stale copy). Runs only after a successful publish.
+        #
+        # Auth: the built-in GITHUB_TOKEN. No new secret is stored. Known limit:
+        # a PR opened by GITHUB_TOKEN does NOT trigger other workflows, so this
+        # ledger PR does not run schema-validation or zizmor. That is acceptable
+        # because the PR only changes releases/revisions.json, which neither the
+        # validate nor the go job exercises. If the ledger PR ever needs to run
+        # CI, switch to a GitHub App token (TODO(release-privilege)).
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          ledger="releases/revisions.json"
+          if [ ! -f "${ledger}" ]; then
+            echo "::error::${ledger} was not produced by the bundle step"
+            exit 1
+          fi
+          # Preserve the runner's updated ledger across the branch switch.
+          tmp="$(mktemp)"
+          cp "${ledger}" "${tmp}"
+          git fetch origin main
+          branch="release-ledger/v${VERSION}"
+          git checkout -B "${branch}" origin/main
+          cp "${tmp}" "${ledger}"
+          rm -f "${tmp}"
+          if git diff --quiet -- "${ledger}"; then
+            echo "revision ledger unchanged; no PR needed"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${ledger}"
+          git commit -m "chore(release): revision ledger for v${VERSION}"
+          # The checkout step used persist-credentials: false. Let gh configure a
+          # git credential helper from GH_TOKEN so the push carries no token on the
+          # command line (no secret in process args or logs).
+          gh auth setup-git
+          git push origin "HEAD:${branch}"
+          gh pr create \
+            --base main \
+            --head "${branch}" \
+            --title "chore(release): revision ledger for v${VERSION}" \
+            --body "Automated: carries artifact revisions forward after publishing v${VERSION}. Merge to keep the ledger current for the next release."
+

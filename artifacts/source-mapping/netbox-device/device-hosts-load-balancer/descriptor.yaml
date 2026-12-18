@@ -1,0 +1,23 @@
+# Source mapping descriptor: netbox-device -> edge (device HOSTS load-balancer)
+# A physical device HOSTS (realizes) its load-balancer role. Applies to an F5
+# device whose NetBox role is loadbalancer. Target is the generic edge schema;
+# edgeType HOSTS is set in the transformation. Conforms to Source Mapping
+# Descriptor v0.1.0. Authoring form: schema references carry id only; the release
+# binds the selector. programRef == on-disk program filename.
+$schema: "https://operational-context-graph.dev/meta/source-mapping-descriptor"
+formatVersion: "0.1.0"
+id: device-hosts-load-balancer
+sourceSchema:
+  id: netbox-device
+engine:
+  language: ocg-sml
+  languageVersion: "0.1.0"
+  executionProfile: ocg-custom-transformations
+programs:
+  condition:
+    programRef: condition.cel
+  transformations:
+    - targetSchema:
+        id: edge
+      cardinality: one
+      programRef: transformation.json
