@@ -4,10 +4,9 @@ A source mapping maps a source record to a canonical record. It is one logical
 artifact. It carries a descriptor, an optional condition program, and one or more
 transformation programs. The programs version together with the descriptor.
 
-This document is a usage guide with a worked example. The authoritative format is the
-[Source Mapping Descriptor v0.1.0 specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.md)
-in the Schema Registry, validated by its `schema-artifacts` `sourcemapping` package. Where
-this guide and the specification differ, the specification governs.
+This document is a usage guide with a worked example. The authoritative format is defined by
+the [Schema Registry](https://github.com/operational-context-graph/operational-context-graph).
+Where this guide and the Schema Registry differ, the Schema Registry governs.
 
 ## Files
 
@@ -42,28 +41,38 @@ An entity mapping targets its canonical schema. An edge mapping targets the gene
 
 ## descriptor.yaml
 
-The descriptor conforms to the Source Mapping Descriptor Specification v0.1.0, defined by
-the Schema Registry.
+The descriptor format is defined and validated by the Schema Registry:
+[Source Mapping Descriptor v0.1.0 specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.md).
+Read it for the authoritative field list and rules.
 
-| Field | Required | Purpose |
-| --- | --- | --- |
-| `$schema` | yes | Absolute URI of the descriptor format schema. |
-| `formatVersion` | yes | Descriptor format version; `0.1.0`. |
-| `id` | yes | Source mapping logical type, for example `load-balancer`. |
-| `sourceSchema.id` | yes | The source-record schema the mapping reads. |
-| `engine.language` | yes | The program language, for example `ocg-sml`. |
-| `engine.languageVersion` | yes | The language version, for example `0.1.0`. |
-| `engine.executionProfile` | yes | The execution profile, for example `ocg-custom-transformations`. |
-| `programs.transformations` | yes | One or more transformation programs. |
-| `programs.condition` | no | A condition program that decides when the mapping applies. |
+An authored descriptor for the `netbox-device` to `device` entity mapping:
+
+```yaml
+$schema: "https://operational-context-graph.dev/meta/source-mapping-descriptor"
+formatVersion: "0.1.0"
+id: device
+sourceSchema:
+  id: netbox-device
+engine:
+  language: ocg-sml
+  languageVersion: "0.1.0"
+  executionProfile: ocg-custom-transformations
+programs:
+  condition:
+    programRef: condition.cel
+  transformations:
+    - targetSchema:
+        id: device
+      cardinality: one
+      programRef: transformation.json
+```
+
+The rest of this section covers the conventions specific to this repository's authoring
+form; for field definitions, see the Schema Registry.
 
 A mapping's identity is the pair `(sourceSchema.id, id)`. The `id` is the target-scoped
 short name, not a composite string. Tooling reads the two parts as discrete fields and
 does not split a combined id.
-
-Each transformation binding carries `targetSchema`, `cardinality` (`one` or `many`), and
-`programRef`. A condition binding carries only `programRef`. The release derives each
-program's digest; an author does not write it.
 
 ### Schema references and the authoring form
 
@@ -89,14 +98,14 @@ It MUST NOT target a source-record schema.
 
 ## Programs
 
-Program structure is defined by the Source Mapping Language (SML) specification owned by
-the Schema Registry. A transformation program is a JSON document; a condition program is a
-CEL text file. This repository binds programs by reference and digest; it does not define
-or execute the program language.
+Program structure, the program languages, and the program media types are defined by the
+Source Mapping Language specification in the Schema Registry:
+[specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-language-v0.1.0.md)
+and its
+[JSON schema](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-language-v0.1.0.json).
 
-The media types approximate the SML v0.1.0 shape: `application/vnd.apeiro.ocg.sml.v1+json`
-for a JSON transformation program, and `text/vnd.apeiro.ocg.cel.v1` for a CEL condition
-program.
+This repository binds each program by reference and digest. It does not define or execute
+the program language.
 
 ## Many mappings per source
 

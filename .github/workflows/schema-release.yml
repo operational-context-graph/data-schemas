@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # open the revision-ledger PR after publish
-      packages: write # push the component version to GHCR
+      packages: write # push the OCM component version - the signed release bundle -  to GHCR
       pull-requests: write # open the revision-ledger PR after publish
       # TODO(release-privilege): this job now holds repo write (contents +
       # pull-requests) alongside the signing key (OCM_SIGN_KEY) and packages:
