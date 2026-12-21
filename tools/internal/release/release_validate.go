@@ -58,9 +58,9 @@ func BindSelectors(authoredJSON []byte, revByType, programDigests map[string]str
 // bindProgramDigests sets programDigest on the condition and every
 // transformation program reference in a decoded descriptor document, keyed on
 // each reference's programRef. It is shared by the bundle's bound descriptor
-// (BindSelectors) and the release payload digest (DescriptorJSON), so both agree
-// on which program bytes a mapping commits to. A programRef with no computed
-// digest is an error: the descriptor and the computed set must agree.
+// (BindSelectors) and the release payload digest (descriptorJSONWith), so both
+// agree on which program bytes a mapping commits to. A programRef with no
+// computed digest is an error: the descriptor and the computed set must agree.
 func bindProgramDigests(doc map[string]any, programDigests map[string]string) error {
 	programs, ok := doc["programs"].(map[string]any)
 	if !ok {

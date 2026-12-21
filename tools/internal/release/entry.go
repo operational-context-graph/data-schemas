@@ -68,19 +68,23 @@ func buildMappingEntry(a artifact.Artifact, root string) (Artifact, error) {
 		return Artifact{}, err
 	}
 
-	// Payload is the descriptor converted to JSON, with each program reference's
-	// programDigest injected. The injected digest binds the program's exact bytes
-	// into the descriptor, so the payload digest (and the carried revision) change
-	// when a program file changes, even if the authored descriptor does not.
-	payload, err := mappingPayload(a.DescriptorFile, a.Dir, root)
+	// Resolve every program file once; the payload digest and the program
+	// resources both derive from these exact bytes.
+	programs, err := ResolvePrograms(a.Dir, root, d)
 	if err != nil {
 		return Artifact{}, err
 	}
 
-	resources, err := buildProgramResources(a.Dir, root, d)
+	// Payload is the descriptor converted to JSON, with each program reference's
+	// programDigest injected. The injected digest binds the program's exact bytes
+	// into the descriptor, so the payload digest (and the carried revision) change
+	// when a program file changes, even if the authored descriptor does not.
+	payload, err := mappingPayload(a.DescriptorFile, root, programs)
 	if err != nil {
 		return Artifact{}, err
 	}
+
+	resources := buildProgramResources(programs)
 
 	deps := mappingDependencies(d)
 
@@ -95,10 +99,10 @@ func buildMappingEntry(a artifact.Artifact, root string) (Artifact, error) {
 
 // mappingPayload builds the descriptor payload byte descriptor from the
 // descriptor JSON with programDigest injected. The bundle content for the
-// descriptor is derived from the same injected bytes (see DescriptorJSON), so
-// the manifest payload digest and the shipped descriptor bytes agree.
-func mappingPayload(descriptorPath, dir, root string) (Byte, error) {
-	jsonBytes, err := DescriptorJSON(descriptorPath, dir)
+// descriptor is derived from the same injected bytes, so the manifest payload
+// digest and the shipped descriptor bytes agree.
+func mappingPayload(descriptorPath, root string, programs []ResolvedProgram) (Byte, error) {
+	jsonBytes, err := descriptorJSONWith(descriptorPath, programs)
 	if err != nil {
 		return Byte{}, err
 	}
@@ -114,71 +118,78 @@ func mappingPayload(descriptorPath, dir, root string) (Byte, error) {
 	}, nil
 }
 
-// DescriptorJSON returns the canonical descriptor JSON with a programDigest set
-// on every program reference. It converts the authored descriptor YAML to JSON,
-// then for each referenced program file (condition and each transformation)
-// computes the sha-256: digest of the file bytes and sets programDigest beside
-// programRef, reusing the same binding helper the bundle's bound descriptor uses.
-// The Schema Registry requires both fields and verifies the program bytes against
-// programDigest. Re-encoding through convert.EncodeJSON keeps the bytes identical
-// to a plain conversion, with programDigest added.
-//
-// This is the authoring/generate form: it binds program digests but NOT the
-// release schema-revision selectors (those are resolved at bundle time by
-// BindSelectors). It is the single place that mints the program digest the
-// revision ledger keys on, so a program-file change changes the payload digest
-// and mints a new revision. dir is the mapping directory holding the program
-// files; descriptorPath is the descriptor YAML inside it.
-func DescriptorJSON(descriptorPath, dir string) ([]byte, error) {
+// ResolveProgramFiles parses a source-mapping descriptor and reads every
+// program file it references, once each. descriptorPath is the descriptor YAML;
+// dir is the mapping directory holding the program files; root is the artifact
+// tree root used for each program's bundle path. The bundle step uses it to
+// ship program bytes and bind their digests from a single read.
+func ResolveProgramFiles(descriptorPath, dir, root string) ([]ResolvedProgram, error) {
 	d, err := parseDescriptor(descriptorPath)
 	if err != nil {
 		return nil, err
 	}
+	return ResolvePrograms(dir, root, d)
+}
+
+// ResolveMapping reads a source mapping's program files once and returns both
+// the resolved programs and the descriptor JSON with each programDigest injected
+// from those exact bytes. descriptorPath is the descriptor YAML; dir is the
+// mapping directory holding the program files; root is the artifact tree root
+// used for each program's bundle path. The generate path calls this so the
+// copied program bytes and the descriptor's programDigest derive from one read.
+func ResolveMapping(descriptorPath, dir, root string) ([]ResolvedProgram, []byte, error) {
+	programs, err := ResolveProgramFiles(descriptorPath, dir, root)
+	if err != nil {
+		return nil, nil, err
+	}
+	descJSON, err := descriptorJSONWith(descriptorPath, programs)
+	if err != nil {
+		return nil, nil, err
+	}
+	return programs, descJSON, nil
+}
+
+// descriptorJSONWith converts the authored descriptor YAML to JSON and injects
+// each resolved program's digest. It is the shared core of ResolveMapping and
+// mappingPayload, so both bind digests from the same resolved program bytes.
+func descriptorJSONWith(descriptorPath string, programs []ResolvedProgram) ([]byte, error) {
 	jsonBytes, err := convert.File(descriptorPath)
 	if err != nil {
 		return nil, err
 	}
-	digests, err := programDigests(dir, d)
-	if err != nil {
-		return nil, err
-	}
-
 	var doc map[string]any
 	if err := json.Unmarshal(jsonBytes, &doc); err != nil {
 		return nil, fmt.Errorf("parse descriptor %s: %w", descriptorPath, err)
 	}
-	if err := bindProgramDigests(doc, digests); err != nil {
+	if err := bindProgramDigests(doc, programDigestMap(programs)); err != nil {
 		return nil, fmt.Errorf("%s: %w", descriptorPath, err)
 	}
 	return convert.EncodeJSON(doc)
 }
 
-// programDigests computes the sha-256: digest of every program file referenced
-// by the descriptor, keyed by programRef. It reuses CheckProgramRef so a crafted
-// ref cannot read outside the mapping directory, matching buildProgramResources.
-func programDigests(dir string, d descriptorDoc) (map[string]string, error) {
-	out := map[string]string{}
-	for _, ref := range programRefs(d) {
-		if err := CheckProgramRef(ref); err != nil {
-			return nil, err
-		}
-		path := filepath.Join(dir, ref)
-		b, err := os.ReadFile(path) //nolint:gosec // ref is validated by CheckProgramRef to be a clean relative path inside the mapping dir
-		if err != nil {
-			return nil, fmt.Errorf("read program %s: %w", path, err)
-		}
-		out[ref] = digest.Bytes(b)
-	}
-	return out, nil
+// ResolvedProgram is one program file read once, with every value derived from
+// those exact bytes. A single read per file keeps the descriptor's injected
+// programDigest, the manifest resource digest, and the shipped bundle bytes in
+// agreement by construction.
+type ResolvedProgram struct {
+	Ref        string
+	Bytes      []byte
+	Digest     string
+	Size       int64
+	BundlePath string
+	MediaType  string
 }
 
-// buildProgramResources turns each referenced program file into a resource with
-// role program. The resource name equals the on-disk filename (the authoring
-// rule), so programRef resolves to a file under the mapping directory.
-func buildProgramResources(dir, root string, d descriptorDoc) ([]Resource, error) {
+// ResolvePrograms reads every program file a descriptor references, once each,
+// and returns the derived values in programRefs order. CheckProgramRef guards
+// each ref before any read, so a crafted ref cannot read outside the mapping
+// directory. dir is the mapping directory holding the program files; root is
+// the artifact tree root used to compute each bundle path. Every program value
+// a caller needs (bytes, digest, size, bundle path) derives from this one read,
+// so the digest a consumer binds is the digest of the exact bytes it ships.
+func ResolvePrograms(dir, root string, d descriptorDoc) ([]ResolvedProgram, error) {
 	refs := programRefs(d)
-
-	var out []Resource
+	out := make([]ResolvedProgram, 0, len(refs))
 	for _, ref := range refs {
 		if err := CheckProgramRef(ref); err != nil {
 			return nil, err
@@ -192,14 +203,42 @@ func buildProgramResources(dir, root string, d descriptorDoc) ([]Resource, error
 		if err != nil {
 			return nil, err
 		}
+		out = append(out, ResolvedProgram{
+			Ref:        ref,
+			Bytes:      b,
+			Digest:     digest.Bytes(b),
+			Size:       int64(len(b)),
+			BundlePath: bp,
+			MediaType:  programMediaType(ref),
+		})
+	}
+	return out, nil
+}
+
+// programDigestMap returns a programRef -> digest map from resolved programs,
+// the shape the descriptor binder consumes.
+func programDigestMap(programs []ResolvedProgram) map[string]string {
+	out := make(map[string]string, len(programs))
+	for _, p := range programs {
+		out[p.Ref] = p.Digest
+	}
+	return out
+}
+
+// buildProgramResources turns each resolved program into a resource with role
+// program. The resource name equals the on-disk filename (the authoring rule),
+// so programRef resolves to a file under the mapping directory.
+func buildProgramResources(programs []ResolvedProgram) []Resource {
+	out := make([]Resource, 0, len(programs))
+	for _, p := range programs {
 		out = append(out, Resource{
-			Name: ref,
+			Name: p.Ref,
 			Role: string(schemaartifact.ResourceRoleProgram),
 			Byte: Byte{
-				MediaType:  programMediaType(ref),
-				Digest:     digest.Bytes(b),
-				Size:       int64(len(b)),
-				BundlePath: bp,
+				MediaType:  p.MediaType,
+				Digest:     p.Digest,
+				Size:       p.Size,
+				BundlePath: p.BundlePath,
 			},
 		})
 	}
@@ -209,7 +248,7 @@ func buildProgramResources(dir, root string, d descriptorDoc) ([]Resource, error
 		}
 		return out[i].Name < out[j].Name
 	})
-	return out, nil
+	return out
 }
 
 // programRefs returns the deduped, ordered program file references in a
@@ -233,17 +272,6 @@ func programRefs(d descriptorDoc) []string {
 		add(t.ProgramRef)
 	}
 	return refs
-}
-
-// ProgramRefs parses a source-mapping descriptor and returns its deduped,
-// ordered program file references. The bundle step uses it to derive content
-// from the same references the manifest names, not from a directory walk.
-func ProgramRefs(descriptorPath string) ([]string, error) {
-	d, err := parseDescriptor(descriptorPath)
-	if err != nil {
-		return nil, err
-	}
-	return programRefs(d), nil
 }
 
 // mappingDependencies derives the schema dependencies: the source schema and

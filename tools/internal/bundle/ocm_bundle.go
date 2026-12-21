@@ -282,10 +282,10 @@ func writeContent(m release.Manifest, content map[string][]byte, contentDir stri
 // schema revisions) and to each program's computed digest, so the shipped
 // descriptor carries the revision selector and program digest the schema-artifacts
 // parser requires; a program file is read verbatim, because the digest commits to
-// its exact bytes. Each program is read once: its bytes ship verbatim and its
-// digest binds into the descriptor. Program files come from the descriptor's
-// programRefs (release.ProgramRefs), the same source the manifest resources use,
-// so the content and the manifest never diverge.
+// its exact bytes. release.ResolveProgramFiles reads each program and derives its
+// bytes and digest from one read, so the bytes shipped here and the digest bound
+// into the descriptor agree. The manifest resources resolve the same files the
+// same way, so the content and the manifest commit to identical bytes.
 func contentBytes(root string, revByType map[string]string) (map[string][]byte, error) {
 	arts, err := artifact.Discover(root)
 	if err != nil {
@@ -339,30 +339,18 @@ func contentBytes(root string, revByType map[string]string) (map[string][]byte, 
 				return nil, err
 			}
 		case artifact.KindSourceMapping:
-			refs, err := release.ProgramRefs(a.DescriptorFile)
+			// Resolve every program once: ship its bytes verbatim and bind its
+			// digest into the descriptor, so both derive from the same read.
+			programs, err := release.ResolveProgramFiles(a.DescriptorFile, a.Dir, root)
 			if err != nil {
 				return nil, err
 			}
-			// Read each program once: its bytes ship verbatim and its digest binds
-			// into the descriptor, so both derive from the same bytes.
-			programDigests := make(map[string]string, len(refs))
-			for _, ref := range refs {
-				if err := release.CheckProgramRef(ref); err != nil {
+			programDigests := make(map[string]string, len(programs))
+			for _, p := range programs {
+				if err := put(p.BundlePath, p.Bytes); err != nil {
 					return nil, err
 				}
-				path := filepath.Join(a.Dir, ref)
-				b, err := os.ReadFile(path) //nolint:gosec // ref is validated by CheckProgramRef to be a clean relative path inside the mapping dir
-				if err != nil {
-					return nil, fmt.Errorf("read %s: %w", path, err)
-				}
-				bp, err := release.BundlePath(root, path)
-				if err != nil {
-					return nil, err
-				}
-				if err := put(bp, b); err != nil {
-					return nil, err
-				}
-				programDigests[ref] = digest.Bytes(b)
+				programDigests[p.Ref] = p.Digest
 			}
 			if err := addBoundDescriptor(a.DescriptorFile, programDigests); err != nil {
 				return nil, err

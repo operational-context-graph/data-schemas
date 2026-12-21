@@ -42,15 +42,15 @@ func writeMapping(t *testing.T, dir, condition, transformation string) string {
 	return descriptorPath
 }
 
-// TestDescriptorJSON_InjectsProgramDigest confirms the generated descriptor
+// TestResolveMapping_InjectsProgramDigest confirms the generated descriptor
 // carries a programDigest equal to the sha-256: of the referenced program bytes.
-func TestDescriptorJSON_InjectsProgramDigest(t *testing.T) {
+func TestResolveMapping_InjectsProgramDigest(t *testing.T) {
 	dir := t.TempDir()
 	cond := "source.x == 1\n"
 	trans := "{\"version\":\"0.1.0\"}\n"
 	descriptorPath := writeMapping(t, dir, cond, trans)
 
-	out, err := DescriptorJSON(descriptorPath, dir)
+	_, out, err := ResolveMapping(descriptorPath, dir, dir)
 	require.NoError(t, err)
 
 	s := string(out)
@@ -58,21 +58,21 @@ func TestDescriptorJSON_InjectsProgramDigest(t *testing.T) {
 	assert.Contains(t, s, "\"programDigest\":\""+digest.Bytes([]byte(trans)))
 }
 
-// TestDescriptorJSON_ChangesWithProgramBytes is the regression test for the
+// TestResolveMapping_ChangesWithProgramBytes is the regression test for the
 // stale-revision bug: a program-file change with an UNCHANGED descriptor must
 // change the descriptor payload digest, so the revision ledger mints a new
 // revision instead of reusing the stale one.
-func TestDescriptorJSON_ChangesWithProgramBytes(t *testing.T) {
+func TestResolveMapping_ChangesWithProgramBytes(t *testing.T) {
 	dir := t.TempDir()
 	descriptorPath := writeMapping(t, dir, "source.role == 'lb'\n", "{\"v\":1}\n")
 
-	before, err := DescriptorJSON(descriptorPath, dir)
+	_, before, err := ResolveMapping(descriptorPath, dir, dir)
 	require.NoError(t, err)
 
 	// Edit the program file only; leave descriptor.yaml untouched.
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "condition.cel"), []byte("source.role == 'fw'\n"), 0o600))
 
-	after, err := DescriptorJSON(descriptorPath, dir)
+	_, after, err := ResolveMapping(descriptorPath, dir, dir)
 	require.NoError(t, err)
 
 	assert.NotEqual(t, digest.Bytes(before), digest.Bytes(after),

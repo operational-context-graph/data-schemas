@@ -24,7 +24,7 @@ import (
 //
 // A schema or context payload YAML is converted to JSON. A source mapping's
 // descriptor YAML is converted and each program reference gets its programDigest
-// injected (see release.DescriptorJSON); its program files are copied verbatim.
+// injected (see release.ResolveMapping); its program files are copied verbatim.
 // The descriptor's programDigest binds the exact program bytes, so the generated
 // descriptor commits to the programs it ships.
 func Tree(root, outDir string) ([]string, error) {
@@ -74,17 +74,20 @@ func convertTo(payloadPath, root, outDir string) (string, error) {
 
 // generateMapping converts a source mapping descriptor (injecting each
 // program's programDigest) and copies its referenced program files verbatim.
-// Program files are copied by descriptor programRef, not by directory walk, so
-// the generated tree ships exactly the files the descriptor and bundle name; a
-// stray unreferenced file in the mapping directory is not emitted.
+// It resolves the descriptor and its programs in one read, so the copied
+// program bytes and the descriptor's injected programDigest derive from the
+// same bytes. Program files are emitted by descriptor programRef, not by
+// directory walk, so a stray unreferenced file in the mapping directory is not
+// emitted.
 func generateMapping(dir, root, outDir string) ([]string, error) {
 	var written []string
 
 	descriptorPath := filepath.Join(dir, "descriptor.yaml")
-	descJSON, err := release.DescriptorJSON(descriptorPath, dir)
+	programs, descJSON, err := release.ResolveMapping(descriptorPath, dir, root)
 	if err != nil {
 		return nil, err
 	}
+
 	descOut, err := outPathFor(descriptorPath, root, outDir, ".json")
 	if err != nil {
 		return nil, err
@@ -94,24 +97,13 @@ func generateMapping(dir, root, outDir string) ([]string, error) {
 	}
 	written = append(written, descOut)
 
-	refs, err := release.ProgramRefs(descriptorPath)
-	if err != nil {
-		return nil, err
-	}
-	for _, ref := range refs {
-		if err := release.CheckProgramRef(ref); err != nil {
-			return nil, err
-		}
-		src := filepath.Join(dir, ref)
-		b, err := os.ReadFile(src) //nolint:gosec // ref is validated by release.CheckProgramRef to be a clean relative path inside the mapping dir
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", src, err)
-		}
+	for _, p := range programs {
+		src := filepath.Join(dir, p.Ref)
 		outPath, err := outPathFor(src, root, outDir, "")
 		if err != nil {
 			return nil, err
 		}
-		if err := writeFile(outPath, b); err != nil {
+		if err := writeFile(outPath, p.Bytes); err != nil {
 			return nil, err
 		}
 		written = append(written, outPath)
@@ -149,7 +141,7 @@ func writeFile(path string, b []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return fmt.Errorf("mkdir %s: %w", filepath.Dir(path), err)
 	}
-	if err := os.WriteFile(path, b, 0o600); err != nil { //nolint:gosec // path is confirmed within outDir by outPathFor's containment check
+	if err := os.WriteFile(path, b, 0o600); err != nil {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil
