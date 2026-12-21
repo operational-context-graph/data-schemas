@@ -105,6 +105,17 @@ func Build(opts Options) (Result, error) {
 	// to the release's resolved revisions here, so the bytes carry the selector the
 	// schema-artifacts parser requires; the manifest payload descriptor is then
 	// pointed at these exact bound bytes.
+	//
+	// TODO(unify-build-reads): a Build makes two passes over the artifact tree:
+	// release.Build above reads every program file to build the manifest, and
+	// contentBytes reads them again to ship their bytes. Each pass reads a program
+	// once (ResolvePrograms), but the two passes do not share the read, so a
+	// program file is read twice per release. This is safe today: both passes read
+	// the same checkout in the same process with no writer between them, so the
+	// bytes and digests agree. Decide whether to thread the resolved programs from
+	// release.Build through to contentBytes (one read per build), or to keep the
+	// manifest and content passes decoupled and accept the second read. Weigh the
+	// cross-package plumbing against the benefit before changing it.
 	content, err := contentBytes(opts.Root, release.SchemaRevisions(manifest))
 	if err != nil {
 		return Result{}, err
