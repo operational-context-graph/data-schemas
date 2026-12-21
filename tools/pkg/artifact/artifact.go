@@ -19,15 +19,18 @@ import (
 	"regexp"
 
 	"github.com/operational-context-graph/data-schemas/tools/pkg/convert"
+
+	schemaartifact "github.com/operational-context-graph/operational-context-graph/services/schema-registry/pkg/schema-artifacts/artifact"
 )
 
-// Kind is the artifact kind.
-type Kind string
+// Kind is the artifact kind. It aliases the schema-artifacts Kind, so the two
+// packages name one type and these constants have a single definition.
+type Kind = schemaartifact.Kind
 
 const (
-	KindSchema        Kind = "schema"
-	KindContext       Kind = "context"
-	KindSourceMapping Kind = "source-mapping"
+	KindSchema        = schemaartifact.KindSchema
+	KindContext       = schemaartifact.KindContext
+	KindSourceMapping = schemaartifact.KindSourceMapping
 )
 
 // SchemaClassKey is the authored extension keyword that carries a schema's
@@ -53,13 +56,15 @@ const StoreKey = "x-store"
 // change: re-stamp every $id and bump versions.
 const IDBase = "https://operational-context-graph.dev/"
 
-// validClasses is the set of allowed x-schema-class values: entity-type,
-// edge-type, source-record. These are a subset of the schema-artifacts package's
-// accepted classes, so they validate there without change.
+// validClasses is the set of x-schema-class values this repository authors:
+// entity-type, edge-type, source-record. The values come from the
+// schema-artifacts SchemaClass constants, so they validate there without
+// change. identifier-type is a schema-artifacts class this repository does not
+// author.
 var validClasses = map[string]bool{
-	"entity-type":   true,
-	"edge-type":     true,
-	"source-record": true,
+	string(schemaartifact.SchemaClassEntity): true,
+	string(schemaartifact.SchemaClassEdge):   true,
+	string(schemaartifact.SchemaClassSource): true,
 }
 
 // validStores is the fixed set of OCG store identifiers (manifest spec v0.1.0).
@@ -78,7 +83,7 @@ func ValidClass(c string) bool {
 // IsCanonicalClass reports whether a schema class governs canonical records
 // (and therefore requires a store placement). source-record does not.
 func IsCanonicalClass(c string) bool {
-	return c == "entity-type" || c == "edge-type"
+	return c == string(schemaartifact.SchemaClassEntity) || c == string(schemaartifact.SchemaClassEdge)
 }
 
 // Meta is the derived identity of an artifact.

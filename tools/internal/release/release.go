@@ -22,9 +22,14 @@ import (
 )
 
 // Program media types approximate the Source Mapping Language (SML) v0.1.0 shape
-// defined by the Schema Registry. The Registry owns the authoritative values;
-// adopt its exported constants when available. Defined once here so the version
-// spelling lives in a single place.
+// defined by the Schema Registry. The Registry owns the authoritative values.
+// Defined once here so the version spelling lives in a single place.
+//
+// TODO(sml-media-types): the Schema Registry's SML specification owns these
+// values, but its source-mapping Go package exports only DescriptorMediaType,
+// not the program media types. Adopt the Registry's exported constants for the
+// JSON transformation and CEL condition media types once that package provides
+// them, and drop these literals.
 const (
 	// MediaTypeProgramSMLJSON labels a JSON transformation program.
 	MediaTypeProgramSMLJSON = "application/vnd.apeiro.ocg.sml.v1+json"
