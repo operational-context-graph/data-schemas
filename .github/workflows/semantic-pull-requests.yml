@@ -36,6 +36,7 @@ jobs:
           # 'sv' - Secrets Vault
           # 'ikb' - Infrastructure Knowledge Base
           # 'dci' - Data Center Inventory
+          # 'das' - Data Schemas
           # 'sr' - Schema Registry
           # 'ts' - Telemetry Store
           # 'ir' - Insights Repository
@@ -47,7 +48,7 @@ jobs:
           # 'sn' - Semantic Network
           # 'br' - Bundle Repository
           scopes='release|deps|devops|proto|security|deployment|architecture|github'
-          scopes="$scopes|ocg|sc|tc|ic|edc|di|sv|ikb|dci|sr|ts|ir|rar|als|pas|dl|snb|sn|br"
+          scopes="$scopes|ocg|sc|tc|ic|edc|di|sv|ikb|dci|das|sr|ts|ir|rar|als|pas|dl|snb|sn|br"
 
           pattern="^(${types})\((${scopes})\)!?: [^ ].*$"
 
