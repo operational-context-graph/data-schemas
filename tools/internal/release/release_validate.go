@@ -141,13 +141,15 @@ func SchemaRevisions(m Manifest) map[string]string {
 //     canonicalUri path shape, and payload and resource byte integrity;
 //   - every source mapping through sourcemapping.ValidateRelease against the
 //     release's selected schemas: descriptor shape, program bindings, and schema
-//     reference resolution.
+//     reference resolution;
+//   - the manifest's own structure through manifest.Parse: format declarations,
+//     the source block, unique bundle paths, and the catalog shapes.
 //
-// An initial release (nil previousRelease) additionally validates through
-// manifest.Validate: full release closure, reference resolution, catalogs, and
-// the initial change summary. A later release needs trusted predecessor state the
-// publisher does not retain, so its lineage and diff are validated by the Schema
-// Registry importer, which holds the published history.
+// manifest.Validate is not called. Its reference-closure and lineage checks need
+// trusted predecessor history, which this repository, as the producer, never
+// retains. The Schema Registry importer holds the published history and validates
+// lineage across releases. Running the same checks for every release keeps the
+// validation consistent and avoids an initial-release special case.
 func Validate(m Manifest, origin string, content map[string][]byte) error {
 	arts, err := validationArtifacts(m, content)
 	if err != nil {
@@ -164,21 +166,12 @@ func Validate(m Manifest, origin string, content map[string][]byte) error {
 		return mErr
 	}
 
-	if m.PreviousRelease != nil {
-		return nil
-	}
-
 	jcs, err := m.JCS()
 	if err != nil {
 		return err
 	}
-	ctx := manifestpkg.Context{
-		RegistryOrigin: origin,
-		Artifacts:      arts,
-		History:        []manifestpkg.Release{},
-	}
-	if _, vErr := manifestpkg.Validate(jcs, ctx); vErr != nil {
-		return vErr
+	if _, pErr := manifestpkg.Parse(jcs); pErr != nil {
+		return fmt.Errorf("manifest structure: %w", pErr)
 	}
 	return nil
 }

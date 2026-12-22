@@ -260,7 +260,7 @@ flowchart TD
         R0["release.Build: discover + convert + digests"]
         R1["BuildManifest: mint/reuse ULID via ledger,<br/>set previousRelease, canonicalUri, $id catalog"]
         R2["bind ledger revision onto each source-mapping<br/>descriptor; record bound payload"]
-        R3["release.Validate: artifact.Artifact.Validate +<br/>sourcemapping.ValidateRelease (+ manifest.Validate, initial)"]
+        R3["release.Validate: artifact.Artifact.Validate +<br/>sourcemapping.ValidateRelease + manifest.Parse"]
         R4["JCS manifest + release-content tree + constructor"]
         R5["record release in ledger (write revisions.json)"]
         R0 --> R1 --> R2 --> R3 --> R4 --> R5
@@ -289,7 +289,7 @@ The map, in words:
 | Source-mapping descriptor | release only | schema-artifacts | not validated at authoring time; the authoring form carries `id` only, and `sourcemapping.ValidateRelease` needs the revision selectors a release binds |
 | Identity discovery (kind/type/class) | authoring + release | data-schemas | `pkg/artifact` |
 | Manifest + ULID revisions + chain | release | data-schemas | `internal/release` (+ ledger) |
-| Release validation | release | schema-artifacts | `internal/release.Validate` → `artifact.Artifact.Validate`, `sourcemapping.ValidateRelease`, `manifest.Validate` (initial release) |
+| Release validation | release | schema-artifacts | `internal/release.Validate` → `artifact.Artifact.Validate`, `sourcemapping.ValidateRelease`, `manifest.Parse` (every release; `manifest.Validate` lineage is the importer's) |
 | CTF bundle assembly | release | data-schemas | `internal/bundle` |
 | Component build / sign / push | release | `ocm` CLI | `Makefile` / CI, out of this binary |
 
