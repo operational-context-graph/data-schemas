@@ -17,6 +17,10 @@ identity from the folder name.
 `$schema` and `$id`. Every `$ref` MUST resolve offline. The converter rejects authored
 YAML that uses a disallowed feature. See [allowed-yaml.md](../allowed-yaml.md).
 
+The Schema Registry's
+[`schema-artifacts` package](https://github.com/operational-context-graph/operational-context-graph/tree/main/services/schema-registry/pkg/schema-artifacts/artifact)
+validates the payload format.
+
 ## Identity
 
 The tooling derives a schema's identity from the document itself, not from the folder

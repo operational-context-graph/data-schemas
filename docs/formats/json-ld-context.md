@@ -13,6 +13,10 @@ A context artifact lives under `artifacts/context/<type>/`. The only file is
 `context.yaml` MUST contain a top-level `@context` key. The value MUST be a valid
 JSON-LD context. The validator parses it with a JSON-LD processor.
 
+The Schema Registry's
+[`schema-artifacts` package](https://github.com/operational-context-graph/operational-context-graph/tree/main/services/schema-registry/pkg/schema-artifacts/artifact)
+validates the payload format.
+
 Placeholder IRIs are acceptable in the first pass. The document MUST still parse as a
 valid JSON-LD context.
 

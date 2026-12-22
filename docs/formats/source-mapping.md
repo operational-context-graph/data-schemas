@@ -42,8 +42,10 @@ An entity mapping targets its canonical schema. An edge mapping targets the gene
 ## descriptor.yaml
 
 The descriptor format is defined and validated by the Schema Registry:
-[Source Mapping Descriptor v0.1.0 specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.md).
-Read it for the authoritative field list and rules.
+[Source Mapping Descriptor v0.1.0 specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.md)
+and its
+[JSON schema](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.json).
+Read the specification for the authoritative field list and rules.
 
 An authored descriptor for the `netbox-device` to `device` entity mapping:
 

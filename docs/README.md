@@ -22,7 +22,9 @@ Field-level facts, for looking up.
 | [`allowed-yaml.md`](allowed-yaml.md) | The YAML subset the converter accepts. |
 
 The Schema Registry defines the authoritative Schema Release Manifest and Source Mapping
-Descriptor formats (the `schema-artifacts` package and its JSON Schemas).
+Descriptor formats (the `schema-artifacts` package and its JSON schemas). See the
+[Schema Registry specifications](https://github.com/operational-context-graph/operational-context-graph/tree/main/services/schema-registry/docs/specifications)
+and the [`schema-artifacts` package](https://github.com/operational-context-graph/operational-context-graph/tree/main/services/schema-registry/pkg/schema-artifacts).
 
 ## Explanation
 

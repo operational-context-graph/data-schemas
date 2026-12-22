@@ -26,7 +26,14 @@ Each artifact kind's structure and required fields are documented in
 Schema Release Manifest and Source Mapping Descriptor formats through its
 `schema-artifacts` package; artifact validation runs through that package.
 
-The authoritative format specifications live in the Schema Registry:
+The authoritative format specifications and their JSON schemas live in the Schema Registry:
 
-- [Schema Release Manifest v0.1.0](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/schema-release-manifest-v0.1.0.md)
-- [Source Mapping Descriptor v0.1.0](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.md)
+- Schema Release Manifest v0.1.0 —
+  [specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/schema-release-manifest-v0.1.0.md),
+  [JSON schema](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/schema-release-manifest-v0.1.0.json)
+- Source Mapping Descriptor v0.1.0 —
+  [specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.md),
+  [JSON schema](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-descriptor-v0.1.0.json)
+- Source Mapping Language v0.1.0 —
+  [specification](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-language-v0.1.0.md),
+  [JSON schema](https://github.com/operational-context-graph/operational-context-graph/blob/main/services/schema-registry/docs/specifications/source-mapping-language-v0.1.0.json)
