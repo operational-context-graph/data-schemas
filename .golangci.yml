@@ -1,0 +1,44 @@
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+formatters:
+  enable:
+    - goimports
+
+linters:
+  default: none
+  enable:
+    - bidichk # detects dangerous Unicode direction-override characters (supply chain / trojan source attack vector)
+    - errcheck # flags unchecked error return values
+    - errorlint # enforces correct error wrapping and comparison (errors.Is/As instead of ==)
+    - gochecknoinits # disallows init(); side-effectful init is hard to test and reason about
+    - gosec # static analysis for common security issues (hardcoded creds, weak crypto, etc.)
+    - govet # reports suspicious constructs the compiler accepts but are likely wrong
+    - ineffassign # flags assignments whose value is never used before being overwritten
+    - intrange # suggests for range over integer where applicable (Go 1.22+)
+    - nolintlint # enforces that nolint directives name the specific linter and include an explanation
+    - staticcheck # broad static analysis: bugs, deprecated APIs, performance, correctness
+    - unused # flags unexported identifiers that are never referenced
+
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+  exclusions:
+    rules:
+      # G703 (gosec taint analysis) flags test helpers that read fixture paths
+      # under the test's own control. Scoped to test files only; production code
+      # keeps full gosec coverage.
+      - path: _test\.go
+        linters:
+          - gosec
+        text: "G703"

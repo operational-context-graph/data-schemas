@@ -5,6 +5,9 @@ vendor/
 *.exe~
 *.test
 coverage/
+# Go workspace files: single-module repo, used only for local multi-module spikes.
+go.work
+go.work.sum
 
 # Compiled class file
 *.class
@@ -116,8 +119,14 @@ Thumbs.db
 .terraformrc
 terraform.rc
 
-# Generated
-gen/
+# Generated (repo-root output dirs; anchored so they do not match like-named
+# source packages such as tools/internal/release/)
+/gen/
+/release/
+
+# Local design-deliberation notes; not part of the published repo.
+/docs/open-questions/
+/IMPLEMENTATION-PLAN.md
 
 # OpenSpec working artifacts (openspec/specs/ and openspec/config.yaml stay tracked)
 openspec/changes/
@@ -126,6 +135,10 @@ openspec/elicitation-*.md
 # claude
 .claude/settings.local.json
 .claude/plans/
+.claude/PLANS/
+.claude/MEMORY.md
+.claude/notes/
+.claude/sessions/
 docs/superpowers
 .superpowers/
 

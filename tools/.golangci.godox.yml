@@ -1,0 +1,19 @@
+# Isolated godox config: lists TODO/FIXME comments on demand via `make todo`.
+# Kept separate from .golangci.yml so the main lint check stays a code-quality
+# gate and does not fail or warn on tracked TODOs.
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+linters:
+  default: none
+  enable:
+    - godox # reports TODO/FIXME/HACK comments so deferred work is listable
+  settings:
+    godox:
+      keywords:
+        - TODO
+        - FIXME
+        - HACK
